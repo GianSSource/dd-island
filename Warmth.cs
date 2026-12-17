@@ -108,6 +108,7 @@ partial class Isla {
         warmth=test?0:Math.Max(0,Math.Min(100,(int)(Registry.GetValue(settings,"ReadingWarmth",45)??45)));
         var group=new MenuItem();
         var slider=new Slider{Minimum=0,Maximum=100,Value=warmth,Width=175,SmallChange=1,LargeChange=10,IsMoveToPointEnabled=true};
+        if(!test) warmthControl=slider;
         var label=new TextBlock{Margin=new Thickness(0,2,0,5)};
         var box=new StackPanel{Margin=new Thickness(2,4,2,4)};
         box.Children.Add(label);box.Children.Add(slider);

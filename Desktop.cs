@@ -20,6 +20,7 @@ partial class Isla {
         int current=(int)(Registry.GetValue(settings,key,fallback) ?? fallback);
         if(current<0 || current>=choices.Length) current=fallback;
         var group=new MenuItem{Header=title};
+        choicesMenu[key]=group;
         menu.Items.Add(group);
         for(int i=0;i<choices.Length;i++) {
             int index=i;
@@ -36,6 +37,7 @@ partial class Isla {
     void Configure(ContextMenu menu) {
         var hover=new MenuItem{Header="Expandir al pasar el cursor",IsCheckable=true,IsChecked=(int)(Registry.GetValue(settings,"Hover",1) ?? 1)==1};
         hover.Click+=delegate { Registry.SetValue(settings,"Hover",hover.IsChecked?1:0); };
+        hoverOption=hover;
         menu.Items.Add(hover);
         hoverTimer.Tick+=delegate {
             hoverTimer.Stop();
@@ -66,6 +68,7 @@ partial class Isla {
                 else using(var run=Registry.CurrentUser.OpenSubKey(startup.Substring(@"HKEY_CURRENT_USER\".Length),true)) run.DeleteValue("DDIsland",false);
             } catch(Exception e) {auto.IsChecked=!auto.IsChecked; MessageBox.Show(e.Message,"Isla");}
         };
+        startupOption=auto;
         menu.Items.Add(auto);
         menu.Items.Add(new Separator());
     }

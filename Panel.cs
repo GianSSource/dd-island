@@ -1,0 +1,168 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Markup;
+using System.Collections.Generic;
+using Microsoft.Win32;
+
+partial class Isla {
+    Window dashboard;
+    StackPanel body;
+    int section;
+    MenuItem hoverOption,startupOption,alertOption,counterOption;
+    Slider warmthControl;
+    readonly Dictionary<string,MenuItem> choicesMenu=new Dictionary<string,MenuItem>();
+    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial"};
+    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión."};
+    T UI<T>(string name) where T:FrameworkElement {return (T)dashboard.FindName(name);}
+    static SolidColorBrush Ink(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
+    void CreatePanel() {
+        if(dashboard==null) {
+            using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Panel.xaml"))
+                dashboard=(Window)XamlReader.Load(stream);
+            body=UI<StackPanel>("body");
+            UI<Button>("closePanel").Click+=delegate {dashboard.Close();};
+            UI<Border>("dragArea").MouseLeftButtonDown+=delegate {dashboard.DragMove();};
+            dashboard.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
+                if(e.Key==System.Windows.Input.Key.Escape) dashboard.Close();
+            };
+            dashboard.Closed+=delegate {dashboard=null; body=null;};
+            dashboard.Activated+=delegate {RenderSection();};
+            for(int i=0;i<pages.Length;i++) {
+                int index=i;
+                var nav=new Button{Content=pages[i],HorizontalContentAlignment=HorizontalAlignment.Left,Height=40,Margin=new Thickness(0,2,0,2)};
+                nav.Click+=delegate {section=index;RenderSection();};
+                UI<StackPanel>("sections").Children.Add(nav);
+            }
+        }
+    }
+    void OpenPanel(int page) {
+        CreatePanel();
+        section=page;
+        RenderSection();
+        dashboard.Show();
+        dashboard.Activate();
+    }
+    void AddCard(string title,FrameworkElement control,string note=null) {
+        var card=new Border{Background=Ink("#202127"),CornerRadius=new CornerRadius(14),Padding=new Thickness(16,14,16,14),Margin=new Thickness(0,0,0,9)};
+        var content=new StackPanel();
+        var row=new DockPanel();
+        var label=new TextBlock{Text=title,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
+        if(control!=null) {DockPanel.SetDock(control,Dock.Right);row.Children.Add(control);}
+        row.Children.Add(label);
+        content.Children.Add(row);
+        if(note!=null) content.Children.Add(new TextBlock{Text=note,TextWrapping=TextWrapping.Wrap,FontSize=12,Foreground=Ink("#BABBC6"),Margin=new Thickness(0,6,0,0)});
+        card.Child=content;
+        body.Children.Add(card);
+    }
+    void Switch(string label,MenuItem option,string note=null) {
+        bool on=option.IsChecked;
+        var button=new Button{Width=54,Height=29,Padding=new Thickness(4),IsEnabled=option.IsEnabled,
+            HorizontalContentAlignment=on?HorizontalAlignment.Right:HorizontalAlignment.Left,
+            Background=Ink(on?"#82EFC6":"#50515C"),
+            Content=new System.Windows.Shapes.Ellipse{Height=19,Width=19,Fill=on?Ink("#123128"):Brushes.White}};
+        System.Windows.Automation.AutomationProperties.SetName(button,label+(on?" activado":" desactivado"));
+        button.Click+=delegate {
+            option.IsChecked=!option.IsChecked;
+            option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            RenderSection();
+        };
+        AddCard(label,button,note);
+    }
+    void Options(string title,string key) {
+        var row=new StackPanel{Orientation=Orientation.Horizontal};
+        foreach(MenuItem entry in choicesMenu[key].Items) {
+            var item=entry;
+            var button=new Button{Content=item.Header,FontSize=12,Padding=new Thickness(9,8,9,8),Margin=new Thickness(3,0,0,0)};
+            if(item.IsChecked){button.Background=Ink("#C5B8FF");button.Foreground=Ink("#211B32");}
+            button.Click+=delegate {item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));RenderSection();};
+            row.Children.Add(button);
+        }
+        AddCard(title,row);
+    }
+    void RenderSection() {
+        if(dashboard==null) return;
+        body.Children.Clear();
+        UI<ScrollViewer>("scroll").ScrollToTop();
+        UI<TextBlock>("pageTitle").Text=pages[section];
+        UI<TextBlock>("subtitle").Text=hints[section];
+        UI<TextBlock>("modeStatus").Text=reading?"Lectura activa":dnd?"No molestar":"Modo normal";
+        int i=0;
+        foreach(Button nav in UI<StackPanel>("sections").Children) {
+            bool active=i++==section;
+            nav.Background=active?Ink("#393546"):Brushes.Transparent;
+            nav.Foreground=active?Ink("#DED4FF"):Ink("#C5C5D0");
+        }
+        switch(section) {
+            case 0:
+                Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
+                Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
+                Switch("Iniciar con Windows",startupOption);
+                break;
+            case 1:
+                Options("Posición","Position");Options("Tamaño","Scale");Options("Color","Color");break;
+            case 2:
+                Switch((string)quietOption.Header,quietOption);
+                Switch("Modo lectura",readingOption);
+                var slider=new Slider{Minimum=0,Maximum=100,Width=168,Value=warmth,IsMoveToPointEnabled=true};
+                var percent=new TextBlock{Text=warmth+" %",Width=52,TextAlignment=TextAlignment.Right};
+                var controls=new StackPanel{Orientation=Orientation.Horizontal};
+                controls.Children.Add(slider);controls.Children.Add(percent);
+                slider.ValueChanged+=delegate {
+                    warmthControl.Value=slider.Value;percent.Text=warmth+" %";
+                    Registry.SetValue(settings,"ReadingWarmth",warmth);
+                };
+                AddCard("Luz cálida",controls,"Se aplica al activar el modo lectura.");
+                break;
+            case 3:
+                Switch("Notificaciones de Windows",enabledItem,notificationStatus.Header.ToString());
+                Switch("Mostrar títulos",titleItem);
+                Switch("Bluetooth y batería",alertOption);
+                Switch("Contadores de mensajería",counterOption);
+                Switch("Extensión web",webToggle);break;
+            case 4: RenderHistory();break;
+        }
+    }
+    void TestPanel() {
+        var menu=new ContextMenu();
+        SetupFullscreen(menu);
+        quietOption=new MenuItem{Header="No molestar"};
+        readingOption=new MenuItem();
+        counterOption=new MenuItem();
+        webToggle=new MenuItem();
+        enabledItem=new MenuItem();
+        titleItem=new MenuItem();
+        notificationStatus=new MenuItem{Header="Prueba"};
+        var screen=new System.Drawing.Rectangle(0,0,1920,1080);
+        if(!Covers(new Bounds{right=1920,bottom=1080},screen) || Covers(new Bounds{right=1920,bottom=1040},screen))
+            throw new Exception("Geometría de pantalla completa");
+        Conceal(true);
+        if(pill.Visibility!=Visibility.Hidden || pulse.IsEnabled) throw new Exception("No se ocultó");
+        Conceal(false);
+        if(!pill.IsVisible) throw new Exception("No se restauró");
+        ImportPages("1000000000000|https://example.org/a?q=private#top\n1000000000001|file:///C:/x");
+        if(browsing.Count!=1 || browsing[0].name!="https://example.org/a") throw new Exception("Historial web");
+        for(int i=0;i<53;i++) RecordAlert("Prueba "+i,null);
+        if(alertsHistory.Count!=50 || alertsHistory[0].name!="Prueba 52") throw new Exception("Historial de avisos");
+        CreatePanel();
+        for(int i=0;i<pages.Length;i++) {
+            section=i;RenderSection();
+            if(body.Children.Count==0) throw new Exception("Panel vacío");
+        }
+        showPages=false; RenderSection();
+        dashboard.Measure(new Size(710,520));dashboard.Arrange(new Rect(0,0,710,520));
+        dashboard.Close();dashboard=null;body=null;
+        alertsHistory.Clear();browsing.Clear();
+        HideNotice();Expand(true);
+    }
+    void SetupPanel(ContextMenu menu) {
+        var open=new MenuItem{Header="Panel de Isla"};
+        open.Click+=delegate {OpenPanel(0);};
+        var recent=new MenuItem{Header="Historial"};
+        recent.Click+=delegate {OpenPanel(4);};
+        menu.Items.Insert(0,new Separator());menu.Items.Insert(0,recent);menu.Items.Insert(0,open);
+        Get<Button>("gear").Click+=delegate {OpenPanel(0);};
+        window.Closed+=delegate {if(dashboard!=null) dashboard.Close();};
+    }
+}

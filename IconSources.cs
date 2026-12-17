@@ -172,6 +172,7 @@ partial class Isla {
             HideNotice();
         };
         var counters=new MenuItem{Header="Detectar contadores de mensajería",IsCheckable=true,IsChecked=Preference("Counters")};
+        counterOption=counters;
         counterTimer.Tick+=delegate {ScanCounters();};
         if(counters.IsChecked) counterTimer.Start();
         counters.Click+=delegate {

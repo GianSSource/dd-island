@@ -54,8 +54,8 @@ partial class Isla {
             if (remaining==0) {
                 running=false;
                 if(!Quiet) System.Media.SystemSounds.Exclamation.Play();
-                if (!Quiet && window.IsVisible) Expand(true);
-                if (!Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
+                if (!concealed && !Quiet && window.IsVisible) Expand(true);
+                if (!concealed && !Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
             }
         }
         int seconds=(int)Math.Ceiling(remaining);
@@ -78,7 +78,7 @@ partial class Isla {
         }
         Update();
     }
-    void Show() { Position(); window.Show(); Expand(false); }
+    void Show() { Conceal(false); Position(); window.Show(); Expand(false); }
     void Init() {
         using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.xaml"))
             window=(Window)XamlReader.Load(stream);
@@ -112,6 +112,7 @@ partial class Isla {
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
                     TestModes();
+                    TestPanel();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
@@ -171,8 +172,10 @@ partial class Isla {
         var menu=new ContextMenu();
         SetupModes(menu);
         Configure(menu);
+        SetupFullscreen(menu);
         AlertMenu(menu);
         NotificationMenu(menu);
+        SetupPanel(menu);
         StartAlerts();
         var hide=new MenuItem{Header="Ocultar en la bandeja"};
         hide.Click+=delegate {window.Hide();};
@@ -183,15 +186,18 @@ partial class Isla {
             tray.Icon=System.Drawing.SystemIcons.Application;
             tray.Text="Isla · Clic para mostrar";
             tray.ContextMenu=new Forms.ContextMenu();
+            tray.ContextMenu.MenuItems.Add("Panel de Isla",delegate {OpenPanel(0);});
+            tray.ContextMenu.MenuItems.Add("Historial",delegate {OpenPanel(4);});
             tray.ContextMenu.MenuItems.Add("Mostrar",delegate {Show();});
             tray.ContextMenu.MenuItems.Add("Salir",delegate {window.Close();});
             tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
             tray.Visible=true;
             tick.Interval=TimeSpan.FromMilliseconds(500);
-            tick.Tick+=delegate {CheckQuietTime(); Update(); if (++poll % 4 == 0 && (!reading || expanded)) RefreshMedia();};
+            tick.Tick+=delegate {CheckFullscreen(); CheckQuietTime(); Update(); if (++poll % 4 == 0 && !concealed && (!reading || expanded)) RefreshMedia();};
             tick.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
             Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--panel")>=0) window.Dispatcher.BeginInvoke(new Action(delegate {OpenPanel(0);}));
             return app.Run(window);
         }
     }

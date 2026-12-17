@@ -31,6 +31,8 @@ partial class Isla {
     }
     void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null) {
         if(Quiet || (!fromApp && !alerts) || !window.IsVisible) return;
+        if(glyph!="\uE81C") RecordAlert(title,icon);
+        if(concealed) return;
         showingApp=fromApp;
         var logo=Get<Image>("appIcon");
         logo.Source=icon;
@@ -94,6 +96,7 @@ partial class Isla {
             if(!alerts && !showingApp) HideNotice();
             Registry.SetValue(settings,"Alerts",alerts?1:0);
         };
+        alertOption=toggle;
         menu.Items.Add(toggle);
         var preview=new MenuItem{Header="Probar aviso"};
         preview.Click+=delegate {Notice("\uE702","Vista previa","Bluetooth",Brushes.LightSkyBlue);};

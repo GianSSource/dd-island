@@ -79,7 +79,7 @@ partial class Isla {
         Get<Grid>("header").Height=small?32:40;
         Get<TextBlock>("clock").Foreground=small?Brushes.Wheat:Brushes.White;
         pill.Opacity=small?0.86:1;
-        if(small) pulse.Stop(); else pulse.Start();
+        if(small || concealed) pulse.Stop(); else pulse.Start();
     }
     void CheckQuietTime(bool save=true) {
         if(dnd && quietUntil>0 && DateTime.UtcNow.Ticks>=quietUntil) SetModes(false,reading,0,save);

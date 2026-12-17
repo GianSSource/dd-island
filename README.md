@@ -84,3 +84,14 @@ La lectura mantiene el silencio aunque venza el plazo de No molestar. Los dos mo
 Al activar Lectura, Isla añade un tinte ámbar en las pantallas del escritorio. En el menú de clic derecho, **Pantalla cálida** permite elegir Sin filtro, Suave (25 %), Intermedia (45 %, inicial), Intensa (75 %) o ajustar el deslizador. La intensidad se guarda al cerrar el submenú. El porcentaje indica la fuerza relativa del efecto, no una temperatura calibrada en kelvin. Puede sumarse a la Luz nocturna de Windows y aparecer en capturas de escritorio.
 
 Al salir de Lectura, ocultar Isla o cerrarla se retiran las capas sin modificar la calibración del monitor. Para la prueba visual breve, establece ISLA_TEST_TINT=1 antes de ejecutar Isla.exe --test.
+
+## Panel e historiales
+
+Abre el engranaje de la isla expandida, usa el menú de clic derecho o el icono de la bandeja. El panel reúne General, Apariencia, Enfoque, Avisos e Historial. Los cambios se aplican al momento.
+
+En General, **Ocultar en pantalla completa** está activado inicialmente. La isla se oculta cuando la ventana activa ocupa el monitor de Isla y reaparece al salir. El filtro de lectura y el temporizador permanecen activos. El panel se puede abrir desde la bandeja.
+
+El historial se mantiene en memoria hasta cerrar Isla. **Limpiar** vacía únicamente la lista seleccionada dentro de Isla.
+
+- **Notificaciones** conserva las últimas 50 fuentes y horas de avisos, sin el texto de los mensajes. Incluye avisos recibidos mientras la isla se oculta automáticamente, excepto durante No molestar o Lectura.
+- **Navegación** recibe una importación manual de hasta 50 direcciones HTTP o HTTPS de los últimos siete días. Para importar, activa la recepción de la extensión en Avisos. En los detalles de la extensión 1.2 abre Opciones de extensiones → Importar últimas páginas. El navegador pide permiso de historial y la extensión lo retira al terminar. Se omiten direcciones con credenciales, parámetros de consulta y fragmentos. La ruta puede incluir información personal. Cada importación sustituye la lista anterior. Al abrir una dirección desde Isla se usa el navegador predeterminado y la dirección simplificada, que en algunos sitios puede llevar a otra vista.
