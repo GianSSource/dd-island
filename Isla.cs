@@ -1,0 +1,135 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+using System.Windows.Markup;
+using System.Runtime.InteropServices;
+using Forms = System.Windows.Forms;
+
+class Isla {
+    Window window;
+    Border pill;
+    StackPanel panel;
+    Forms.NotifyIcon tray;
+    bool expanded, running;
+    const int duration = 1500;
+    double remaining = duration;
+    DateTime end;
+    DispatcherTimer tick = new DispatcherTimer();
+    [DllImport("user32.dll")]
+    static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+
+    T Get<T>(string name) where T:FrameworkElement {
+        return (T)window.FindName(name);
+    }
+    void Media(string name, byte key) {
+        Get<Button>(name).Click += delegate {
+            keybd_event(key,0,0,UIntPtr.Zero);
+            keybd_event(key,0,2,UIntPtr.Zero);
+        };
+    }
+    void Position() {
+        Rect area = SystemParameters.WorkArea;
+        window.Top = area.Top;
+        window.Left = area.Left + (area.Width-window.Width)/2;
+    }
+    void Expand(bool open) {
+        expanded = open;
+        panel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        var ease = new CubicEase { EasingMode=EasingMode.EaseOut };
+        var span = TimeSpan.FromMilliseconds(245);
+        pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(open?352:184,span){EasingFunction=ease});
+        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?190:42,span){EasingFunction=ease});
+        panel.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,span));
+        Update();
+    }
+    void Update() {
+        if (running) {
+            remaining = Math.Max(0,(end-DateTime.UtcNow).TotalSeconds);
+            if (remaining==0) {
+                running=false;
+                System.Media.SystemSounds.Exclamation.Play();
+                if (window.IsVisible) Expand(true);
+                if (tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
+            }
+        }
+        int seconds=(int)Math.Ceiling(remaining);
+        string timer=String.Format("{0:00}:{1:00}",seconds/60,seconds%60);
+        Get<TextBlock>("time").Text=timer;
+        Get<Button>("start").Content=running?"Pausar":remaining==0?"Otra vez":remaining<duration?"Continuar":"Iniciar";
+        Get<TextBlock>("clock").Text=(!expanded && remaining<duration)?timer:DateTime.Now.ToString("HH:mm");
+        Get<System.Windows.Shapes.Ellipse>("dot").Fill=running?System.Windows.Media.Brushes.Plum:System.Windows.Media.Brushes.MediumSpringGreen;
+        var p=Forms.SystemInformation.PowerStatus;
+        bool battery=(p.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery)==0 && p.BatteryLifePercent>=0 && p.BatteryLifePercent<=1;
+        Get<TextBlock>("power").Text=battery?((p.PowerLineStatus==Forms.PowerLineStatus.Online?"⚡ ":"")+p.BatteryLifePercent.ToString("P0")):DateTime.Now.ToString("dd/MM");
+    }
+    void ToggleTimer() {
+        if (running) { Update(); running=false; }
+        else {
+            if (remaining<=0) remaining=duration;
+            end=DateTime.UtcNow.AddSeconds(remaining);
+            running=true;
+        }
+        Update();
+    }
+    void Show() { Position(); window.Show(); Expand(false); }
+    void Init() {
+        using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.xaml"))
+            window=(Window)XamlReader.Load(stream);
+        pill=Get<Border>("pill");
+        panel=Get<StackPanel>("panel");
+        pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
+            if(!e.Handled) Expand(!expanded);
+        };
+        window.Deactivated += delegate { if(expanded) Expand(false); };
+        Get<Button>("start").Click += delegate { ToggleTimer(); };
+        Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
+        Media("down",174); Media("up",175); Media("prev",177); Media("next",176); Media("play",179);
+        Update();
+    }
+    int Run(bool test) {
+        var app=new Application();
+        Init();
+        if(test) {
+            Expand(true); ToggleTimer(); ToggleTimer();
+            window.Measure(new Size(390,228));
+            window.Arrange(new Rect(0,0,390,228));
+            return !running && remaining>0 && expanded ? 0 : 1;
+        }
+        var menu=new ContextMenu();
+        var hide=new MenuItem{Header="Ocultar en la bandeja"};
+        hide.Click+=delegate {window.Hide();};
+        var quit=new MenuItem{Header="Salir"};
+        quit.Click+=delegate {window.Close();};
+        menu.Items.Add(hide); menu.Items.Add(quit); pill.ContextMenu=menu;
+        using(tray=new Forms.NotifyIcon()) {
+            tray.Icon=System.Drawing.SystemIcons.Application;
+            tray.Text="Isla · Clic para mostrar";
+            tray.ContextMenu=new Forms.ContextMenu();
+            tray.ContextMenu.MenuItems.Add("Mostrar",delegate {Show();});
+            tray.ContextMenu.MenuItems.Add("Salir",delegate {window.Close();});
+            tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
+            tray.Visible=true;
+            tick.Interval=TimeSpan.FromMilliseconds(500);
+            tick.Tick+=delegate {Update();};
+            tick.Start();
+            SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
+            Show();
+            return app.Run(window);
+        }
+    }
+    [STAThread] static int Main(string[] args) {
+        bool test=args.Length>0 && args[0]=="--test";
+        bool first;
+        using(var mutex=new System.Threading.Mutex(true,"IslaDesktopGian"+(test?"Test":""),out first)) {
+            if(!first) return 0;
+            try {return new Isla().Run(test);}
+            catch(Exception ex) {
+                if(test) System.IO.File.WriteAllText("test-error.txt",ex.ToString());
+                else MessageBox.Show(ex.Message,"Isla");
+                return 2;
+            }
+        }
+    }
+}
