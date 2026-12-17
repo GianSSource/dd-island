@@ -1,4 +1,8 @@
-# Isla 2.4 — Minimal Player
+# Isla 2.4.1 — Rendimiento
+
+La pestaña Rendimiento muestra tres anillos con el uso del sistema. CPU en verde, RAM en violeta y GPU en azul. Se actualizan cada tres segundos mientras el widget está visible. Una raya indica que Windows no ha proporcionado el dato.
+
+## Minimal Player
 
 - Pasa el cursor sobre el altavoz para desplegar la barra vertical. Arrastra, usa la rueda o enfoca el altavoz y pulsa las flechas arriba y abajo. Pulsa Escape para cerrar la barra. Un clic en el altavoz silencia o reactiva el sonido.
 - Pulsa los auriculares para elegir un reproductor, cambiar la salida o abrir el mezclador de Windows.

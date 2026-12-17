@@ -134,15 +134,44 @@ partial class Isla {
         } catch(ManagementException) {} catch(UnauthorizedAccessException) {}
         return result;
     }
+    sealed class StatRing : StackPanel {
+        const double size=66,stroke=5;
+        readonly System.Windows.Shapes.Path arc;
+        readonly TextBlock value;
+        readonly string label;
+        int last=-2;
+        public StatRing(string name,string color) {
+            label=name;
+            var face=new Grid{Width=size,Height=size};
+            face.Children.Add(new System.Windows.Shapes.Ellipse{Stroke=Ink("#34353F"),StrokeThickness=stroke});
+            arc=new System.Windows.Shapes.Path{Stroke=Ink(color),StrokeThickness=stroke,
+                StrokeStartLineCap=System.Windows.Media.PenLineCap.Round,StrokeEndLineCap=System.Windows.Media.PenLineCap.Round};
+            face.Children.Add(arc);
+            value=new TextBlock{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,
+                FontSize=15,FontWeight=FontWeights.SemiBold};
+            face.Children.Add(value);
+            Children.Add(face);
+            Children.Add(new TextBlock{Text=name,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,8,0,0),
+                FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=Ink("#D1D1DA")});
+            SetUsage(-1);
+        }
+        public void SetUsage(double sample) {
+            int percent=sample<0 || Double.IsNaN(sample) || Double.IsInfinity(sample)?-1:(int)Math.Round(Clamp(sample,0,100));
+            if(last==percent) return;
+            last=percent;
+            arc.Data=RingArc(size,stroke,percent);
+            value.Text=percent<0?"—":percent+"%";
+            string description=label+" · "+(percent<0?"Sin datos":value.Text);
+            ToolTip=description;
+            System.Windows.Automation.AutomationProperties.SetName(this,description);
+        }
+    }
     void SetupStats() {
         var view=Get<StackPanel>("statsView");
-        string[] labels={"CPU","RAM","GPU"};
-        var bars=new ProgressBar[3];var names=new TextBlock[3];
-        for(int i=0;i<3;i++) {
-            names[i]=new TextBlock{Text=labels[i]+"   ·   —"};
-            bars[i]=new ProgressBar{Height=6,Margin=new Thickness(0,6,0,10),Background=Ink("#34343D"),Foreground=Ink(new[]{"#83EFC6","#BAAEFF","#71CBFF"}[i]),BorderThickness=new Thickness(0)};
-            view.Children.Add(names[i]);view.Children.Add(bars[i]);
-        }
+        var row=new UniformGrid{Rows=1,Columns=3};
+        var rings=new[]{new StatRing("CPU","#83EFC6"),new StatRing("RAM","#BAAEFF"),new StatRing("GPU","#71CBFF")};
+        foreach(var ring in rings) row.Children.Add(ring);
+        view.Children.Add(row);
         var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
         bool busyStats=false;
         Action refresh=async delegate {
@@ -150,10 +179,7 @@ partial class Isla {
             busyStats=true;
             try {
                 var values=await System.Threading.Tasks.Task.Run(()=>Stats());
-                for(int i=0;i<3;i++) {
-                    bars[i].Value=Clamp(values[i],0,100);
-                    names[i].Text=labels[i]+"   ·   "+(values[i]<0?"Sin datos":Math.Round(bars[i].Value)+" %");
-                }
+                for(int i=0;i<rings.Length;i++) rings[i].SetUsage(values[i]);
             } catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex);}
             finally {busyStats=false;}
         };
@@ -165,6 +191,20 @@ partial class Isla {
         int old=duration;double left=remaining;
         if(tabs.Children.Count!=8) throw new Exception("Pestañas");
         for(int i=4;i<=6;i++) {Widget(i);if(!Get<FrameworkElement>(new[]{"notesView","statsView","weatherView"}[i-4]).IsVisible) throw new Exception("Widget");}
+        Widget(5);
+        window.UpdateLayout();
+        var row=(UniformGrid)Get<StackPanel>("statsView").Children[0];
+        if(row.Children.Count!=3 || row.ActualWidth<198) throw new Exception("Anillos de rendimiento");
+        foreach(StatRing ring in row.Children) {
+            foreach(double sample in new[]{0,47,110,-1}) {
+                ring.SetUsage(sample);
+                var face=(Grid)ring.Children[0];
+                var arc=(System.Windows.Shapes.Path)face.Children[1];
+                string text=((TextBlock)face.Children[2]).Text;
+                if(arc.Data.IsEmpty()!=(sample<=0) || text!=(sample<0?"—":Math.Min(100,sample)+"%"))
+                    throw new Exception("Porcentaje de rendimiento");
+            }
+        }
         SetMinutes(45);
         if(duration!=2700 || remaining!=2700) throw new Exception("Pomodoro");
         SetMinutes(old/60);remaining=left;Widget(0);
