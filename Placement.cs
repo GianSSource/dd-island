@@ -61,6 +61,19 @@ partial class Isla {
         bool minis=miniOption.IsChecked;
         double x=freeX,y=freeY,timeBefore=remaining;
         var host=new Bounds{left=10,top=20,right=670,bottom=313};
+        int originalShape=shapeChoice;
+        for(int i=0;i<4;i++) {
+            SetPlacement(i);
+            Shape(0);
+            var notch=pill.CornerRadius;
+            Shape(1);
+            var capsule=pill.CornerRadius;
+            if(capsule==notch || capsule.TopLeft<=0 || capsule!=new CornerRadius(capsule.TopLeft))
+                throw new Exception("Diseño de cápsula en ubicación "+i);
+            if(i==1 && Footprint(host).left!=20 || i==2 && Footprint(host).right!=660)
+                throw new Exception("Margen lateral de cápsula");
+        }
+        Shape(0);
         SetPlacement(1);
         if(Footprint(host).left!=10 || pill.HorizontalAlignment!=HorizontalAlignment.Left) throw new Exception("Anclaje izquierdo");
         SetPlacement(2);
@@ -74,7 +87,7 @@ partial class Isla {
         if(Get<Button>("miniTimer").IsVisible || Get<Button>("miniFiles").IsVisible) throw new Exception("Ocultación secundaria");
         Conceal(false);Expand(true);
         if(Get<Button>("miniTimer").IsVisible) throw new Exception("Miniisla duplicada");
-        miniOption.IsChecked=minis;remaining=timeBefore;shelfFiles.Clear();freeX=x;freeY=y;SetPlacement(saved);
+        miniOption.IsChecked=minis;remaining=timeBefore;shelfFiles.Clear();freeX=x;freeY=y;SetPlacement(saved);Shape(originalShape);
     }
     void InitPlacement() {
         Get<Button>("miniTimer").Click+=delegate {hoverTimer.Stop();Widget(2);Expand(true);};
@@ -84,7 +97,7 @@ partial class Isla {
             hoverTimer.Stop();
             prepared=pill.CaptureMouse();
             pointerOrigin=window.PointToScreen(e.GetPosition(window));
-            initialCenter=window.Left+(Side?(placement==1?pill.ActualWidth/2:660-pill.ActualWidth/2)*ScaleFactor:window.Width/2);
+            initialCenter=window.Left+(Side?(placement==1?SideInset+pill.ActualWidth/2:660-SideInset-pill.ActualWidth/2)*ScaleFactor:window.Width/2);
             initialTop=window.Top;
         };
         pill.PreviewMouseMove+=delegate(object sender,MouseEventArgs e) {
@@ -138,8 +151,8 @@ partial class Isla {
         bool visible=!expanded && !concealed && !dismiss.IsEnabled;
         double gap=docked?18:8;
         double timerX=330-RestWidth/2-gap-72,filesX=330+RestWidth/2+gap;
-        if(placement==1) {timerX=RestWidth+8;filesX=timerX+(MiniTimer?80:0);}
-        if(placement==2) {filesX=660-RestWidth-58;timerX=660-RestWidth-80-(MiniFiles?58:0);}
+        if(placement==1) {timerX=SideInset+RestWidth+8;filesX=timerX+(MiniTimer?80:0);}
+        if(placement==2) {filesX=660-SideInset-RestWidth-58;timerX=660-SideInset-RestWidth-80-(MiniFiles?58:0);}
         PlaceMini(Get<Button>("miniTimer"),visible && MiniTimer,timerX);
         PlaceMini(Get<Button>("miniFiles"),visible && MiniFiles,filesX);
     }

@@ -37,8 +37,9 @@ partial class Isla {
         double scale=(host.right-host.left)/660.0;
         int half=(int)Math.Ceiling((FixedOpen?606:reading?126:hasTrack?228:192)*scale/2);
         int center=host.left+(host.right-host.left)/2;
-        if(placement==1) center=host.left+half;
-        if(placement==2) center=host.right-half;
+        int inset=(int)Math.Round(SideInset*scale);
+        if(placement==1) center=host.left+inset+half;
+        if(placement==2) center=host.right-inset-half;
         int top=host.top+(int)Math.Round((docked || Side?0:10)*scale);
         return new Bounds{left=center-half,right=center+half,top=top,bottom=top+(int)Math.Ceiling((FixedOpen?242:reading?34:42)*scale)};
     }

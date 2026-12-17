@@ -14,16 +14,17 @@ partial class Isla {
     readonly List<string> shelfFiles=new List<string>();
     readonly CultureInfo spanish=CultureInfo.GetCultureInfo("es-PE");
     DateTime calendarDay=DateTime.Today, lastDate=DateTime.Today;
+    double SideInset {get {return Side && shapeChoice==1?10:0;}}
     void Shape(int index) {
         shapeChoice=index;
         docked=index==0 && placement==0;
-        pill.Margin=new Thickness(0,docked || Side?0:10,0,0);
+        pill.Margin=new Thickness(placement==1?SideInset:0,docked || Side?0:10,placement==2?SideInset:0,0);
         Get<System.Windows.Shapes.Path>("earLeft").Visibility=Get<System.Windows.Shapes.Path>("earRight").Visibility=docked?Visibility.Visible:Visibility.Collapsed;
         Corners();ArrangeMinis();
     }
     void Corners() {
         double radius=expanded?29:reading?17:21;
-        pill.CornerRadius=docked?new CornerRadius(0,0,radius,radius):new CornerRadius(radius);
+        pill.CornerRadius=shapeChoice==0 && !Side?new CornerRadius(0,0,radius,radius):new CornerRadius(radius);
         if(Side && shapeChoice==0) pill.CornerRadius=placement==1?new CornerRadius(0,radius,radius,0):new CornerRadius(radius,0,0,radius);
         UpdateGlow();
     }

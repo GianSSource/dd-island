@@ -29,6 +29,10 @@ partial class Isla {
             item.Click+=delegate {
                 foreach(MenuItem other in group.Items) other.IsChecked=other==item;
                 apply(index);
+                if(key=="Shape" || key=="Dock") {
+                    revealUntil=DateTime.UtcNow.AddSeconds(3);
+                    CheckFullscreen();
+                }
                 Registry.SetValue(settings,key,index);
             };
         }
