@@ -213,7 +213,7 @@ partial class Isla {
         seek.LostKeyboardFocus+=delegate {keyboardSeek=false;};
         volume.ValueChanged+=delegate {
             if(!syncing) audio.Level=volume.Value;
-            Get<TextBlock>("percent").Text=Math.Round(volume.Value)+"%";
+            volume.ToolTip=Math.Round(volume.Value)+"%";
         };
         Get<DockPanel>("soundRow").MouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e) {
             if(volume.IsEnabled) volume.Value=Clamp(volume.Value+Math.Sign(e.Delta)*2,0,100);
@@ -274,7 +274,7 @@ partial class Isla {
                     System.Windows.Automation.AutomationProperties.SetName(mute,mute.ToolTip.ToString());
                 }
                 volume.IsEnabled=v>=0; volume.Value=Math.Max(0,v);syncing=false;
-                Get<TextBlock>("percent").Text=v<0?"—":Math.Round(v)+"%";
+                volume.ToolTip=v<0?"—":Math.Round(v)+"%";
             }
         };
         pulse.Start();

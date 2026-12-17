@@ -5,8 +5,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-[assembly:System.Reflection.AssemblyVersion("2.3.3.0")]
-[assembly:System.Reflection.AssemblyFileVersion("2.3.3.0")]
+[assembly:System.Reflection.AssemblyVersion("2.3.4.0")]
+[assembly:System.Reflection.AssemblyFileVersion("2.3.4.0")]
 
 partial class Isla {
     int motion=2;
@@ -41,7 +41,6 @@ partial class Isla {
     void RevealControls() {
         Reveal(Get<Grid>("mediaRow"),35,7);
         Reveal(Get<FrameworkElement>("transport"),78,10);
-        Reveal(Get<DockPanel>("soundRow"),106,12);
         Reveal(Get<Grid>("widgets"),70,8);
     }
     void PressFeedback(object sender,MouseButtonEventArgs e) {

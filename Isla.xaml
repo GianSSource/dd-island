@@ -110,23 +110,25 @@
 <TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
 <TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#B9B9C2" Margin="0,2,0,0" FontSize="13"/>
 </StackPanel></Grid></Grid>
-<Grid Height="29" Margin="0,5,0,0">
+<Grid Height="34" Margin="0,12,0,0">
 <DockPanel Name="timeline" Visibility="Collapsed">
 <TextBlock Name="elapsed" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <TextBlock Name="total" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Grid Name="waveHost"><Slider Name="seek" Opacity="0" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Grid></Border>
 </DockPanel></Grid>
-<UniformGrid Name="transport" Width="192" HorizontalAlignment="Center" Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
-<Button Name="prev" Background="Transparent" ToolTip="Anterior">&#xE892;</Button>
+<Grid Name="transport" Height="48" Margin="0,8,0,0">
+<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="126"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<DockPanel Name="soundRow" Height="36" Background="Transparent">
+<Button Name="mute" Width="26" Height="32" Background="Transparent" Foreground="#C6C6CF" FontFamily="Segoe MDL2 Assets" FontSize="15" ToolTip="Silenciar" AutomationProperties.Name="Silenciar">&#xE995;</Button>
+<Slider Name="volume" AutomationProperties.Name="Volumen del sistema" Margin="0,0,1,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
+</DockPanel>
+<UniformGrid Grid.Column="1" Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
+<Button Name="prev" Width="40" Background="Transparent" ToolTip="Anterior">&#xE892;</Button>
 <Button Name="play" Width="40" Height="40" Background="White" Foreground="Black" ToolTip="Reproducir o pausar">&#xE768;</Button>
-<Button Name="next" Background="Transparent" ToolTip="Siguiente">&#xE893;</Button>
+<Button Name="next" Width="40" Background="Transparent" ToolTip="Siguiente">&#xE893;</Button>
 </UniformGrid>
-<DockPanel Name="soundRow" Margin="0,7,0,0" Height="31">
-<Button Name="mute" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Silenciar" AutomationProperties.Name="Silenciar">&#xE995;</Button>
-<Button Name="outputs" DockPanel.Dock="Right" Width="32" Height="28" Background="Transparent" Foreground="#C6C6CF" ToolTip="Opciones de audio">&#xE7F5;</Button>
-<TextBlock Name="percent" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Foreground="#BCBCC6" Width="33" TextAlignment="Center"/>
-<Slider Name="volume" AutomationProperties.Name="Volumen del sistema" Margin="5,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
-</DockPanel></StackPanel>
+<Button Name="outputs" Grid.Column="2" HorizontalAlignment="Right" Width="36" Height="36" Background="Transparent" Foreground="#C6C6CF" ToolTip="Opciones de audio">&#xE7F5;</Button>
+</Grid></StackPanel>
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
 <Border CornerRadius="16" Background="#19FFFFFF"/>

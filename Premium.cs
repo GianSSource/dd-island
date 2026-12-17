@@ -143,6 +143,16 @@ partial class Isla {
             PreviewPosition(new Point(6+(progressWave.ActualWidth-12)*percent/100,10));
             if(Math.Abs(seek.Value-percent)>1) throw new Exception("Posición de la onda "+seek.Value+" / "+percent);
         }
+        var controls=Get<Grid>("transport");
+        double edge=0;
+        foreach(string id in new[]{"mute","volume","prev","play","next","outputs"}) {
+            var control=Get<FrameworkElement>(id);
+            Point origin=control.TranslatePoint(new Point(),controls);
+            if(origin.X<edge-1 || control.ActualWidth<20 || Math.Abs(origin.Y+control.ActualHeight/2-controls.ActualHeight/2)>1)
+                throw new Exception("Fila de reproducción: "+id);
+            edge=origin.X+control.ActualWidth;
+        }
+        if(edge>controls.ActualWidth+1) throw new Exception("Ancho del reproductor");
         progressWave.Reset();dragging=false;length=previousLength;
         Track(previousTrack);Expand(previousOpen);
         Widget(3);

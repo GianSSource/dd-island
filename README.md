@@ -1,4 +1,8 @@
-# Isla 2.3.3 — Ahorro de energía
+# Isla 2.3.4 — Controles en una fila
+
+El altavoz y la barra de volumen quedan a la izquierda de los controles de reproducción y los auriculares a la derecha. Pasa el cursor sobre la barra para consultar el porcentaje.
+
+## Ahorro de energía
 
 En **Panel → General**, activa **Ahorro de energía** para reducir la frecuencia del medidor de audio a unas cinco muestras por segundo. La detección del agente activo pasa de 3 a 9 segundos, los contadores de mensajería de 3 a 6 segundos y el uso de IA de 1 a 3 minutos. La opción se guarda en este equipo y viene desactivada.
 
@@ -8,7 +12,7 @@ El monitor compara las rutas, tamaños y fechas de modificación de los registro
 
 La barra muestra el nivel reciente de la salida de Windows mientras se reproduce música. El color indica el progreso de la pista. Pulsa o arrastra para buscar una posición en reproductores compatibles. También puedes usar las flechas con la barra enfocada.
 
-Pulsa el altavoz para silenciar o reactivar el sonido del sistema. La rueda sobre la fila de volumen cambia el nivel en pasos de dos puntos. Los auriculares abren la selección de reproductor y salida, el mezclador y los ajustes de Windows.
+Pulsa el altavoz para silenciar o reactivar el sonido del sistema. La rueda sobre el altavoz o la barra de volumen cambia el nivel en pasos de dos puntos. Los auriculares abren la selección de reproductor y salida, el mezclador y los ajustes de Windows.
 
 El contador de mensajes consulta la lista de procesos una vez por ciclo para todas las aplicaciones compatibles.
 
