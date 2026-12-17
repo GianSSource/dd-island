@@ -56,7 +56,7 @@ partial class Isla {
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
-        Choice(menu,"Motion","Animaciones",new[]{"No","Suave","Normal","Rápida"},i=>{motion=i;SideMusic();},2);
+        Choice(menu,"Motion","Animaciones",new[]{"No","Suave","Normal","Rápida"},i=>{motion=i;SideMusic();ScrollSong();},2);
         Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},SelectShape,0);
         PlacementMenu(menu);
         ConfigureHud(menu);
@@ -129,7 +129,7 @@ partial class Isla {
             lastTrack=id;ResetLyrics();progressWave.Reset();
             if(expanded) Reveal(Get<Grid>("track"),0,9);
             else if(!VerticalSide) MoveScale(Get<StackPanel>("wave"),new Point(.5,.5),1,.4,320);
-            Get<TextBlock>("song").Text=info.Title;
+            Get<TextBlock>("song").Text=info.Title;ScrollSong();
             Get<TextBlock>("song").ToolTip=info.Title;
             Get<TextBlock>("artist").Text=String.IsNullOrWhiteSpace(info.Artist) || info.Artist=="Unknown Artist"?System.IO.Path.GetFileNameWithoutExtension(SourceName(session)):info.Artist;
             var art=(ImageBrush)window.FindName("cover");

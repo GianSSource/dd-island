@@ -19,10 +19,70 @@ partial class Isla {
     DateTime sampled;
     long origin;
     DispatcherTimer pulse=new DispatcherTimer();
+    bool remainingTime;
+    readonly DispatcherTimer closeSound=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(260)};
+    void SetupSoundFlyout() {
+        var flyout=Get<Border>("soundRow");
+        var speaker=Get<Button>("mute");
+        Action show=delegate {
+            closeSound.Stop();
+            if(!expanded || flyout.Visibility==Visibility.Visible) return;
+            flyout.Visibility=Visibility.Visible;
+            if(!saverOption.IsChecked) Reveal(flyout,0,5);
+        };
+        Action delay=delegate {closeSound.Stop();closeSound.Start();};
+        closeSound.Tick+=delegate {
+            closeSound.Stop();
+            if(!speaker.IsMouseOver && !flyout.IsMouseOver && !volume.IsMouseCaptureWithin &&
+               !(volume.IsKeyboardFocused && System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice)) flyout.Visibility=Visibility.Collapsed;
+        };
+        foreach(FrameworkElement target in new FrameworkElement[]{speaker,flyout}) {
+            target.MouseEnter+=delegate {show();};
+            target.MouseLeave+=delegate {delay();};
+            target.GotKeyboardFocus+=delegate {show();};
+            target.LostKeyboardFocus+=delegate {delay();};
+            target.MouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e) {
+                if(volume.IsEnabled) volume.Value=Clamp(volume.Value+Math.Sign(e.Delta)*2,0,100);
+                e.Handled=true;
+            };
+        }
+        speaker.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
+            if(e.Key==System.Windows.Input.Key.Up || e.Key==System.Windows.Input.Key.Down) {
+                show();volume.Focus();
+                if(volume.IsEnabled) volume.Value=Clamp(volume.Value+(e.Key==System.Windows.Input.Key.Up?2:-2),0,100);
+                e.Handled=true;
+            }
+        };
+        volume.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
+            if(e.Key!=System.Windows.Input.Key.Escape) return;
+            speaker.Focus();closeSound.Stop();
+            flyout.Visibility=Visibility.Collapsed;e.Handled=true;
+        };
+        speaker.KeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
+            if(e.Key==System.Windows.Input.Key.Escape) {flyout.Visibility=Visibility.Collapsed;e.Handled=true;}
+        };
+        volume.LostMouseCapture+=delegate {delay();};
+        speaker.IsVisibleChanged+=delegate {
+            if(!speaker.IsVisible) {closeSound.Stop();flyout.Visibility=Visibility.Collapsed;}
+        };
+        Get<Button>("durationToggle").Click+=delegate {remainingTime=!remainingTime;Progress();};
+    }
+    void StyleAudioItems(ItemsControl list) {
+        foreach(MenuItem item in list.Items) {
+            item.Style=(Style)window.FindResource("AudioItem");
+            if(item.HasItems) StyleAudioItems(item);
+        }
+    }
+    void ShowAudioMenu(FrameworkElement target) {
+        StyleAudioItems(popup);
+        popup.Template=(ControlTemplate)window.FindResource("AudioMenu");
+        popup.PlacementTarget=target;
+        popup.IsOpen=true;
+    }
     bool InControl(object source) {
         var node=source as DependencyObject;
         while(node!=null && node!=pill) {
-            if(node==Get<Grid>("widgets") || node==seekArea || node is Slider || node is Button) return true;
+            if(node==Get<Grid>("widgets") || node==seekArea || node==Get<Border>("soundRow") || node is Slider || node is Button) return true;
             if(!(node is Visual)) break;
             node=VisualTreeHelper.GetParent(node);
         }
@@ -137,7 +197,7 @@ partial class Isla {
         if(!dragging && !keyboardSeek) seek.Value=Math.Min(length,Math.Max(0,position+(DateTime.UtcNow-sampled).TotalSeconds*rate));
         SyncLyrics();
         Get<TextBlock>("elapsed").Text=Stamp(seek.Value);
-        Get<TextBlock>("total").Text=DateTime.UtcNow<noticeUntil?seekNotice:length>0?Stamp(length):"En vivo";
+        Get<TextBlock>("total").Text=DateTime.UtcNow<noticeUntil?seekNotice:length>0?(remainingTime?"−"+Stamp(length-seek.Value):Stamp(length)):"En vivo";
     }
     void PreviewPosition(Point point) {
         var track=seek.Template.FindName("PART_Track",seek) as System.Windows.Controls.Primitives.Track;
@@ -213,12 +273,10 @@ partial class Isla {
         seek.LostKeyboardFocus+=delegate {keyboardSeek=false;};
         volume.ValueChanged+=delegate {
             if(!syncing) audio.Level=volume.Value;
-            volume.ToolTip=Math.Round(volume.Value)+"%";
+            Get<TextBlock>("volumeLabel").Text=Math.Round(volume.Value)+"%";
         };
-        Get<DockPanel>("soundRow").MouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e) {
-            if(volume.IsEnabled) volume.Value=Clamp(volume.Value+Math.Sign(e.Delta)*2,0,100);
-            e.Handled=true;
-        };
+        SetupSoundFlyout();
+        popup.Closed+=delegate {popup.ClearValue(Control.TemplateProperty);};
         Get<Button>("outputs").Click+=delegate {
             popup.Items.Clear();
             var players=new MenuItem{Header="Reproductor"};
@@ -234,7 +292,7 @@ partial class Isla {
             var settingsItem=new MenuItem{Header="Ajustes de sonido…"};
             settingsItem.Click+=delegate {System.Diagnostics.Process.Start("ms-settings:sound");};
             popup.Items.Add(settingsItem);
-            popup.PlacementTarget=Get<Button>("outputs");popup.IsOpen=true;
+            ShowAudioMenu(Get<Button>("outputs"));
         };
         Get<Button>("prev").Click+=delegate {Command(177);};
         Get<Button>("next").Click+=delegate {Command(176);};
@@ -267,14 +325,15 @@ partial class Isla {
                 double v=audio.Level; syncing=true;
                 var mute=Get<Button>("mute");
                 bool muted=audio.Muted;
-                mute.Content=muted?"\uE74F":v<34?"\uE993":v<67?"\uE994":"\uE995";
-                if(!Equals(mute.Tag,muted)) {
-                    mute.Tag=muted;
+                string glyph=muted?"volume-muted":v<50?"volume-1":"volume-2";
+                if(!Equals(mute.Tag,glyph)) {
+                    mute.Tag=glyph;
+                    IconButton("mute",glyph);
                     mute.ToolTip=muted?"Activar sonido":"Silenciar";
                     System.Windows.Automation.AutomationProperties.SetName(mute,mute.ToolTip.ToString());
                 }
                 volume.IsEnabled=v>=0; volume.Value=Math.Max(0,v);syncing=false;
-                volume.ToolTip=v<0?"—":Math.Round(v)+"%";
+                Get<TextBlock>("volumeLabel").Text=v<0?"—":Math.Round(v)+"%";
             }
         };
         pulse.Start();

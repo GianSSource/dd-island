@@ -137,7 +137,7 @@ partial class Isla {
     void SetupUsage() {
         ApplySaver(Preference("PowerSaver"));
         saverOption.Click+=delegate {
-            ApplySaver(saverOption.IsChecked);
+            ApplySaver(saverOption.IsChecked);ScrollSong();
             Registry.SetValue(settings,"PowerSaver",saverOption.IsChecked?1:0);
         };
         SetupAgents();

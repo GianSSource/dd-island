@@ -1,6 +1,10 @@
-# Isla 2.3.4 — Controles en una fila
+# Isla 2.4 — Minimal Player
 
-El altavoz y la barra de volumen quedan a la izquierda de los controles de reproducción y los auriculares a la derecha. Pasa el cursor sobre la barra para consultar el porcentaje.
+- Pasa el cursor sobre el altavoz para desplegar la barra vertical. Arrastra, usa la rueda o enfoca el altavoz y pulsa las flechas arriba y abajo. Pulsa Escape para cerrar la barra. Un clic en el altavoz silencia o reactiva el sonido.
+- Pulsa los auriculares para elegir un reproductor, cambiar la salida o abrir el mezclador de Windows.
+- Pulsa la duración para alternar entre tiempo total y restante. La onda conserva la búsqueda por clic, arrastre y teclado.
+- Haz doble clic en la portada para intentar traer al frente la ventana de la aplicación. Si Windows no permite identificarla o activarla se muestra el selector. En navegadores puede abrirse otra ventana del mismo navegador.
+- Los títulos largos se desplazan al abrir la isla y al pasar el cursor. Esta animación se desactiva con el ahorro de energía o las animaciones deshabilitadas.
 
 ## Ahorro de energía
 

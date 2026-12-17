@@ -60,7 +60,7 @@ partial class Isla {
     }
     void IconButton(string id,string icon) {
         var b=Get<Button>(id);
-        b.Content=Symbol(icon);
+        b.Content=Symbol(icon,id=="play"?28:18);
         if(b.ToolTip!=null) System.Windows.Automation.AutomationProperties.SetName(b,b.ToolTip.ToString());
     }
     void SetupVisuals() {
@@ -69,7 +69,8 @@ partial class Isla {
         IconButton("prev","skip-back");IconButton("next","skip-forward");IconButton("outputs","headphones");
         IconButton("sidePrev","skip-back");IconButton("sideNext","skip-forward");
         IconButton("play","play");IconButton("sidePlay","play");
-        volume.AutoToolTipPlacement=AutoToolTipPlacement.TopLeft;
+        vectors["volume-muted"]=Geometry.Parse("M 3,9 L 7,9 12,4 12,20 7,15 3,15 Z M 16,10 L 21,15 M 16,15 L 21,10");
+        IconButton("mute","volume-2");
     }
     void Options(string title,string key) {
         string icon=key=="Screen"?"monitor":key=="Motion"?"sparkles":key=="Shape"?"shapes":key=="Scale"?"scaling":key=="Color"?"pipette":"move";

@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Runtime.InteropServices;
 using System.Web.Script.Serialization;
 
 partial class Isla {
@@ -87,7 +89,8 @@ partial class Isla {
         bg.Background=null;
         if(brush!=null && albumItem!=null && albumItem.IsChecked) {
             var c=brush.Color;
-            bg.Background=new LinearGradientBrush(Color.FromArgb(85,c.R,c.G,c.B),Color.FromArgb(12,c.R,c.G,c.B),15);
+            bg.Background=new RadialGradientBrush(Color.FromArgb(115,c.R,c.G,c.B),Color.FromArgb(0,c.R,c.G,c.B)){
+                Center=new Point(.16,.5),GradientOrigin=new Point(.16,.5),RadiusX=.82,RadiusY=.9};
         }
         progressWave.InvalidateVisual();
     }
@@ -96,13 +99,14 @@ partial class Isla {
         readonly double[] peaks=new double[48];
         int next;
         public Slider slider;
+        Brush original,played;
         public void Reset() {
             Array.Clear(peaks,0,peaks.Length);
             next=0;
             InvalidateVisual();
         }
         public void Sample(double peak) {
-            peaks[next]=Math.Sqrt(Clamp(peak,0,1));
+            peaks[next]=.38*peaks[(next+peaks.Length-1)%peaks.Length]+.62*Math.Sqrt(Clamp(peak,0,1));
             next=(next+1)%peaks.Length;
             InvalidateVisual();
         }
@@ -110,11 +114,22 @@ partial class Isla {
             if(ActualWidth<=12 || slider==null) return;
             double width=ActualWidth-12,mid=ActualHeight/2;
             double cursor=6+width*slider.Value/slider.Maximum;
+            if(original!=slider.Foreground) {
+                original=slider.Foreground;
+                var solid=original as SolidColorBrush;
+                played=original;
+                if(solid!=null) {
+                    var gradient=new LinearGradientBrush(solid.Color,Colors.White,0);
+                    gradient.MappingMode=BrushMappingMode.Absolute;
+                    gradient.EndPoint=new Point(ActualWidth*1.5,0);
+                    gradient.Freeze();played=gradient;
+                }
+            }
             double step=width/peaks.Length;
             for(int i=0;i<peaks.Length;i++) {
                 double x=6+(i+.5)*step;
                 double h=4+17*peaks[(next+i)%peaks.Length];
-                dc.DrawRoundedRectangle(x<=cursor?slider.Foreground:Brushes.DimGray,null,
+                dc.DrawRoundedRectangle(x<=cursor?played:Brushes.DimGray,null,
                     new Rect(x-step*.32,mid-h/2,step*.64,h),1.5,1.5);
             }
             if(slider.IsEnabled) {
@@ -145,7 +160,7 @@ partial class Isla {
         }
         var controls=Get<Grid>("transport");
         double edge=0;
-        foreach(string id in new[]{"mute","volume","prev","play","next","outputs"}) {
+        foreach(string id in new[]{"mute","prev","play","next","outputs"}) {
             var control=Get<FrameworkElement>(id);
             Point origin=control.TranslatePoint(new Point(),controls);
             if(origin.X<edge-1 || control.ActualWidth<20 || Math.Abs(origin.Y+control.ActualHeight/2-controls.ActualHeight/2)>1)
@@ -153,6 +168,20 @@ partial class Isla {
             edge=origin.X+control.ActualWidth;
         }
         if(edge>controls.ActualWidth+1) throw new Exception("Ancho del reproductor");
+        var flyout=Get<Border>("soundRow");
+        bool previousSaver=saverOption.IsChecked;
+        ApplySaver(true);
+        Get<Button>("mute").RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice,0){RoutedEvent=Mouse.MouseEnterEvent});
+        window.UpdateLayout();
+        if(!flyout.IsVisible) throw new Exception("Volumen en ahorro");
+        if(volume.ActualWidth<80 || flyout.ActualHeight<110) throw new Exception("Volumen vertical");
+        flyout.Visibility=Visibility.Collapsed;
+        ApplySaver(previousSaver);
+        seek.Value=25;
+        var durationToggle=Get<Button>("durationToggle");
+        durationToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(Get<TextBlock>("total").Text!="−01:15") throw new Exception("Tiempo restante");
+        durationToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         progressWave.Reset();dragging=false;length=previousLength;
         Track(previousTrack);Expand(previousOpen);
         Widget(3);
@@ -165,7 +194,49 @@ partial class Isla {
         if(lineIndex!=0) throw new Exception("Inicio de letra");
         ResetLyrics();Widget(0);seek.Maximum=max;seek.Value=old;
     }
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr hwnd,int command);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetApplicationUserModelId(IntPtr process,ref uint length,System.Text.StringBuilder id);
+    bool FocusPlayer() {
+        if(active==null) return false;
+        string id=active.SourceAppUserModelId;
+        string exe=System.IO.Path.GetFileNameWithoutExtension(id);
+        IntPtr match=IntPtr.Zero;
+        foreach(var p in System.Diagnostics.Process.GetProcesses()) {
+            using(p) try {
+                if(match!=IntPtr.Zero || p.Id==ownId || p.MainWindowHandle==IntPtr.Zero) continue;
+                if(String.Equals(exe,p.ProcessName,StringComparison.OrdinalIgnoreCase)) match=p.MainWindowHandle;
+                else {
+                    uint length=256;
+                    var appId=new System.Text.StringBuilder((int)length);
+                    if(GetApplicationUserModelId(p.Handle,ref length,appId)==0 && appId.ToString()==id)
+                        match=p.MainWindowHandle;
+                }
+            } catch(Exception) {}
+        }
+        if(match==IntPtr.Zero) return false;
+        if(IsIconic(match)) ShowWindowAsync(match,9);
+        return SetForegroundWindow(match);
+    }
+    void ScrollSong() {
+        var song=Get<TextBlock>("song");
+        var clip=Get<Grid>("titleClip");
+        var shift=new TranslateTransform();
+        song.RenderTransform=shift;
+        double overflow=song.ActualWidth-clip.ActualWidth;
+        if(!song.IsVisible || !expanded || !Animate || saverOption.IsChecked || overflow<2 || clip.ActualWidth<=0) return;
+        var animation=new DoubleAnimation(0,-overflow,TimeSpan.FromSeconds(Math.Max(2,overflow/30))){
+            BeginTime=TimeSpan.FromSeconds(1.5),AutoReverse=true,RepeatBehavior=new RepeatBehavior(1),
+            EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}};
+        shift.BeginAnimation(TranslateTransform.XProperty,animation);
+    }
     void SetupPremium() {
+        var song=Get<TextBlock>("song");
+        song.SizeChanged+=delegate {ScrollSong();};
+        song.IsVisibleChanged+=delegate {ScrollSong();};
+        Get<Grid>("titleClip").MouseEnter+=delegate {ScrollSong();};
+        Get<Border>("albumArt").ToolTip="Doble clic para ir al reproductor";
         progressWave.slider=seek;
         progressWave.IsHitTestVisible=false;
         Get<Grid>("waveHost").Children.Add(progressWave);
@@ -181,7 +252,14 @@ partial class Isla {
         var row=Get<Grid>("mediaRow");
         Point start=new Point();
         row.MouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e) {
-            start=e.GetPosition(row);row.CaptureMouse();e.Handled=true;
+            start=e.GetPosition(row);
+            e.Handled=true;
+            if(e.ClickCount==2 && start.X<=74 && hasTrack) {
+                try {if(FocusPlayer()) return;} catch(Exception) {}
+                try {ListPlayers();ShowAudioMenu(row);} catch(Exception) {RefreshMedia();}
+                return;
+            }
+            row.CaptureMouse();
         };
         row.MouseLeftButtonUp+=delegate(object sender,MouseButtonEventArgs e) {
             if(!row.IsMouseCaptured) return;
@@ -190,7 +268,7 @@ partial class Isla {
             if(manager==null || Math.Abs(delta.X)<40 || Math.Abs(delta.Y)>Math.Abs(delta.X)) return;
             try {
                 var sessions=manager.GetSessions();
-                if(sessions.Count<2) {ListPlayers();popup.PlacementTarget=row;popup.IsOpen=true;return;}
+                if(sessions.Count<2) {ListPlayers();ShowAudioMenu(row);return;}
                 int index=0;
                 for(int i=0;i<sessions.Count;i++) if(sessions[i]==active) index=i;
                 SelectPlayer(sessions[(index+sessions.Count+(delta.X<0?1:-1))%sessions.Count]);

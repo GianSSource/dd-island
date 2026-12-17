@@ -25,6 +25,29 @@
 </Track></Grid>
 <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="AudioItem" TargetType="MenuItem">
+<Setter Property="Foreground" Value="#F0F0F4"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+<Grid>
+<Border Name="itemBg" Background="Transparent" CornerRadius="7" Padding="8,7">
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="19"/><ColumnDefinition/><ColumnDefinition Width="15"/></Grid.ColumnDefinitions>
+<TextBlock Name="check" Visibility="Hidden" Foreground="#82E3C1" Text="✓"/>
+<TextBlock Grid.Column="1" Text="{TemplateBinding Header}" TextTrimming="CharacterEllipsis" MaxWidth="248" MinWidth="140"/>
+<TextBlock Grid.Column="2" Name="arrow" Text="›" HorizontalAlignment="Right" Visibility="Hidden"/>
+</Grid></Border>
+<Popup Name="PART_Popup" AllowsTransparency="True" Placement="Right" IsOpen="{Binding IsSubmenuOpen,RelativeSource={RelativeSource TemplatedParent}}">
+<Border Background="#1C1C20" BorderBrush="#404049" BorderThickness="1" CornerRadius="12" Padding="5">
+<ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup>
+</Grid>
+<ControlTemplate.Triggers>
+<Trigger Property="IsHighlighted" Value="True"><Setter TargetName="itemBg" Property="Background" Value="#38383F"/></Trigger>
+<Trigger Property="HasItems" Value="True"><Setter TargetName="arrow" Property="Visibility" Value="Visible"/></Trigger>
+<Trigger Property="IsChecked" Value="True"><Setter TargetName="check" Property="Visibility" Value="Visible"/></Trigger>
+<Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<ControlTemplate x:Key="AudioMenu" TargetType="ContextMenu">
+<Border Background="#1C1C20" BorderBrush="#404049" BorderThickness="1" CornerRadius="12" Padding="5"><ItemsPresenter/></Border>
+</ControlTemplate>
 </Window.Resources>
 <Grid Name="stage" Width="660" Height="293"><Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0" Background="#050506" CornerRadius="0,0,22,22" BorderThickness="0" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
 <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="3" Opacity=".32"/></Border.Effect>
@@ -98,37 +121,41 @@
 <Image Name="haze" Stretch="UniformToFill" Opacity=".18" Visibility="Collapsed"/>
 </Grid>
 <Border Grid.Column="1" Background="#29292D" Width="1" Margin="0,4,0,5"/>
+<Grid>
 <StackPanel>
-<Grid Name="mediaRow" Height="64" Background="Transparent" ToolTip="Desliza para cambiar de reproductor">
+<Grid Name="mediaRow" Height="74" Background="Transparent" ToolTip="Desliza para cambiar de reproductor">
 <Border Name="albumTint" Margin="-9,-6,-6,-4" CornerRadius="16"/>
-<Border Width="64" HorizontalAlignment="Left" CornerRadius="14" Background="#25252E">
+<Border Width="74" HorizontalAlignment="Left" CornerRadius="16" Background="#25252E">
 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#BBB9CC">&#xE8D6;</TextBlock></Border>
-<Border Name="albumArt" Width="64" HorizontalAlignment="Left" CornerRadius="14"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
-<TextBlock Name="idle" Margin="77,0,0,0" VerticalAlignment="Center" Foreground="#B5B5C1" FontSize="14">Sin reproducción</TextBlock>
-<Grid Name="track" Visibility="Collapsed" Margin="77,0,0,0">
+<Border Name="albumArt" Width="74" HorizontalAlignment="Left" CornerRadius="16"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
+<TextBlock Name="idle" Margin="88,0,0,0" VerticalAlignment="Center" Foreground="#B5B5C1" FontSize="14">Sin reproducción</TextBlock>
+<Grid Name="track" Visibility="Collapsed" Margin="88,0,0,0">
 <StackPanel VerticalAlignment="Center">
-<TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
+<Grid Name="titleClip" ClipToBounds="True"><StackPanel Orientation="Horizontal"><TextBlock Name="song" FontWeight="SemiBold" FontSize="16"/></StackPanel></Grid>
 <TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#B9B9C2" Margin="0,2,0,0" FontSize="13"/>
 </StackPanel></Grid></Grid>
-<Grid Height="34" Margin="0,12,0,0">
+<Grid Height="34" Margin="0,9,0,0">
 <DockPanel Name="timeline" Visibility="Collapsed">
 <TextBlock Name="elapsed" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
-<TextBlock Name="total" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
+<Button Name="durationToggle" DockPanel.Dock="Right" Height="28" Width="Auto" Background="Transparent" ToolTip="Alternar duración y tiempo restante" AutomationProperties.Name="Alternar duración y tiempo restante"><TextBlock Name="total" FontSize="10" Foreground="#CCCCD2"/></Button>
 <Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Grid Name="waveHost"><Slider Name="seek" Opacity="0" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Grid></Border>
 </DockPanel></Grid>
 <Grid Name="transport" Height="48" Margin="0,8,0,0">
-<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="126"/><ColumnDefinition/></Grid.ColumnDefinitions>
-<DockPanel Name="soundRow" Height="36" Background="Transparent">
-<Button Name="mute" Width="26" Height="32" Background="Transparent" Foreground="#C6C6CF" FontFamily="Segoe MDL2 Assets" FontSize="15" ToolTip="Silenciar" AutomationProperties.Name="Silenciar">&#xE995;</Button>
-<Slider Name="volume" AutomationProperties.Name="Volumen del sistema" Margin="0,0,1,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
-</DockPanel>
+<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="171"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Button Name="mute" Width="44" Height="40" Background="Transparent" Foreground="#C6C6CF" ToolTip="Silenciar" AutomationProperties.Name="Silenciar"/>
 <UniformGrid Grid.Column="1" Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
 <Button Name="prev" Width="40" Background="Transparent" ToolTip="Anterior">&#xE892;</Button>
-<Button Name="play" Width="40" Height="40" Background="White" Foreground="Black" ToolTip="Reproducir o pausar">&#xE768;</Button>
+<Button Name="play" Width="48" Height="46" Background="Transparent" Foreground="White" ToolTip="Reproducir o pausar">&#xE768;</Button>
 <Button Name="next" Width="40" Background="Transparent" ToolTip="Siguiente">&#xE893;</Button>
 </UniformGrid>
-<Button Name="outputs" Grid.Column="2" HorizontalAlignment="Right" Width="36" Height="36" Background="Transparent" Foreground="#C6C6CF" ToolTip="Opciones de audio">&#xE7F5;</Button>
+<Button Name="outputs" Grid.Column="2" Width="44" Height="40" Background="Transparent" Foreground="#C6C6CF" ToolTip="Opciones de audio">&#xE7F5;</Button>
 </Grid></StackPanel>
+<Border Name="soundRow" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7,6,0,0" Width="44" Height="126" CornerRadius="19" Background="#FA1D1D21" BorderThickness="1" BorderBrush="#44FFFFFF">
+<StackPanel VerticalAlignment="Center">
+<TextBlock Name="volumeLabel" TextAlignment="Center" FontSize="10" Foreground="#E8E8F0" Margin="0,0,0,5"/>
+<Slider Name="volume" AutomationProperties.Name="Volumen del sistema" Width="88" Height="30" Maximum="100" IsMoveToPointEnabled="True" SmallChange="2" LargeChange="10">
+<Slider.LayoutTransform><RotateTransform Angle="-90"/></Slider.LayoutTransform></Slider>
+</StackPanel></Border></Grid>
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
 <Border CornerRadius="16" Background="#19FFFFFF"/>
