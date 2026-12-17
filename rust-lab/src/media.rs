@@ -168,33 +168,121 @@ fn read(s: &Session, prev: &Track) -> Result<Track> {
     }
     Ok(t)
 }
+pub enum Action {
+    Seek(String, f64),
+    List,
+    Choose(Option<usize>),
+    Transport(u8),
+}
+#[derive(Default)]
+pub struct Choices {
+    pub labels: Vec<String>,
+    pub selected: Option<usize>,
+}
+fn sessions(manager: &Manager) -> Result<Vec<Session>> {
+    let items = manager.GetSessions()?;
+    (0..items.Size()?).map(|i| items.GetAt(i)).collect()
+}
+fn describe(s: &Session) -> String {
+    let app = s
+        .SourceAppUserModelId()
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let source = app
+        .split(['!', '_'])
+        .next()
+        .unwrap_or("")
+        .trim_end_matches(".exe");
+    let title = s
+        .TryGetMediaPropertiesAsync()
+        .and_then(|a| a.get())
+        .and_then(|m| m.Title())
+        .map(|t| t.to_string())
+        .unwrap_or_default();
+    if title.is_empty() {
+        source.to_string()
+    } else {
+        format!("{title} · {source}")
+    }
+}
 pub struct Feed {
-    snapshot: Arc<Mutex<Track>>,
-    seek: mpsc::Sender<(String, f64)>,
+    pub choices: mpsc::Receiver<Choices>,
+    snapshot: Arc<Mutex<Arc<Track>>>,
+    actions: mpsc::Sender<Action>,
 }
 impl Feed {
     pub fn start() -> Self {
-        let snapshot = Arc::new(Mutex::new(Track::default()));
+        let snapshot = Arc::new(Mutex::new(Arc::new(Track::default())));
         let out = snapshot.clone();
-        let (seek, rx) = mpsc::channel::<(String, f64)>();
+        let (actions, rx) = mpsc::channel::<Action>();
+        let (menus, choices) = mpsc::channel();
         std::thread::spawn(move || {
             if !init() {
                 return;
             }
             let mut manager = None;
             let mut last = Track::default();
-            let mut request: Option<(String, f64)> = None;
+            let mut request = None;
+            let mut selected: Option<Session> = None;
+            let mut listed = Vec::<Session>::new();
             loop {
                 if manager.is_none() {
                     manager = Manager::RequestAsync().and_then(|r| r.get()).ok();
                 }
-                let session = manager.as_ref().and_then(|m| m.GetCurrentSession().ok());
+                if matches!(request, Some(Action::List)) {
+                    listed = manager
+                        .as_ref()
+                        .and_then(|m| sessions(m).ok())
+                        .unwrap_or_default();
+                    let _ = menus.send(Choices {
+                        labels: listed.iter().map(describe).collect(),
+                        selected: listed.iter().position(|s| Some(s) == selected.as_ref()),
+                    });
+                }
+                if let Some(Action::Choose(index)) = &request {
+                    selected = index.and_then(|i| listed.get(i).cloned());
+                }
+                let lost = selected.as_ref().is_some_and(|s| {
+                    !manager
+                        .as_ref()
+                        .and_then(|m| sessions(m).ok())
+                        .is_some_and(|all| all.contains(s))
+                });
+                if lost {
+                    selected = None;
+                }
+                let session = selected
+                    .clone()
+                    .or_else(|| manager.as_ref().and_then(|m| m.GetCurrentSession().ok()));
+                let mut rejected = false;
+                if let Some(Action::Transport(key)) = &request {
+                    if lost {
+                        rejected = true;
+                    } else if let Some(s) = session.as_ref() {
+                        use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+                        let result = match *key as u16 {
+                            VK_MEDIA_PLAY_PAUSE => s.TryTogglePlayPauseAsync(),
+                            VK_MEDIA_NEXT_TRACK => s.TrySkipNextAsync(),
+                            _ => s.TrySkipPreviousAsync(),
+                        };
+                        if !result.and_then(|r| r.get()).unwrap_or(false) {
+                            if selected.is_none() {
+                                unsafe { super::key(*key) }
+                            } else {
+                                rejected = true;
+                            }
+                        }
+                    } else {
+                        unsafe { super::key(*key) }
+                    }
+                }
                 let mut next = session
                     .as_ref()
                     .and_then(|s| read(s, &last).ok())
                     .unwrap_or_default();
-                if let (Some((id, f)), Some(s)) = (request.take(), session) {
-                    if next.seekable && id == next.id {
+                next.failed = rejected;
+                if let (Some(Action::Seek(id, f)), Some(s)) = (request.take(), session) {
+                    if !lost && next.seekable && id == next.id {
                         let pos = f.clamp(0., 1.) * next.duration;
                         let ticks = next.origin.saturating_add((pos * SECOND) as i64);
                         if s.TryChangePlaybackPositionAsync(ticks)
@@ -209,7 +297,7 @@ impl Feed {
                     }
                 }
                 last = next;
-                *out.lock().unwrap() = last.clone();
+                *out.lock().unwrap() = Arc::new(last.clone());
                 match rx.recv_timeout(Duration::from_millis(1500)) {
                     Ok(r) => request = Some(r),
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
@@ -217,12 +305,42 @@ impl Feed {
                 }
             }
         });
-        Self { snapshot, seek }
+        Self {
+            snapshot,
+            actions,
+            choices,
+        }
     }
-    pub fn current(&self) -> Track {
+    pub fn current(&self) -> Arc<Track> {
         self.snapshot.lock().unwrap().clone()
     }
-    pub fn seek(&self, id: String, f: f64) {
-        let _ = self.seek.send((id, f));
+    pub fn send(&self, action: Action) {
+        let _ = self.actions.send(action);
+    }
+}
+#[test]
+fn read_only_selection() {
+    if std::env::var_os("ISLA_GPU_TEST").is_none() {
+        return;
+    }
+    let feed = Feed::start();
+    let list = || {
+        feed.send(Action::List);
+        feed.choices
+            .recv_timeout(Duration::from_secs(12))
+            .expect("session list")
+    };
+    let menu = list();
+    println!(
+        "Active sessions: {}, cover loaded: {}, seek supported: {}",
+        menu.labels.len(),
+        feed.current().cover.is_some(),
+        feed.current().seekable
+    );
+    if !menu.labels.is_empty() {
+        feed.send(Action::Choose(Some(0)));
+        assert_eq!(list().selected, Some(0));
+        feed.send(Action::Choose(None));
+        assert_eq!(list().selected, None);
     }
 }

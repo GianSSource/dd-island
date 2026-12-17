@@ -1,5 +1,10 @@
 #![windows_subsystem = "windows"]
+mod dashboard;
+mod gpu;
 mod media;
+mod menu;
+use media::Action;
+mod placement;
 use std::{
     cell::{Cell, RefCell},
     mem::{size_of, zeroed},
@@ -137,7 +142,8 @@ unsafe fn text(dc: HDC, x: i32, y: i32, width: i32, size: i32, color: u32, value
     SetTextAlign(dc, TA_CENTER);
 }
 unsafe fn bar(dc: HDC, x: i32, y: i32, width: i32, h: i32, color: u32) {
-    let brush = CreateSolidBrush(color);
+    let brush = GetStockObject(DC_BRUSH);
+    SetDCBrushColor(dc, color);
     FillRect(
         dc,
         &RECT {
@@ -148,7 +154,6 @@ unsafe fn bar(dc: HDC, x: i32, y: i32, width: i32, h: i32, color: u32) {
         },
         brush,
     );
-    DeleteObject(brush);
 }
 fn stamp(s: f64) -> String {
     let n = s as u64;
@@ -164,10 +169,71 @@ const FULL: i32 = 590;
 const TALL: i32 = 226;
 const Y: i32 = 310;
 const PALE: u32 = 0xc6ef83;
+// A DIB stays selected into its memory DC until the capsule changes size.
+// Both are owned by the UI thread and released together.
+struct Surface {
+    dc: HDC,
+    bmp: HBITMAP,
+    old: HGDIOBJ,
+    bits: *mut u32,
+    width: i32,
+    height: i32,
+}
+impl Surface {
+    unsafe fn new(screen: HDC, width: i32, height: i32) -> Option<Self> {
+        let dc = CreateCompatibleDC(screen);
+        if dc.is_null() {
+            return None;
+        }
+        let mut info: BITMAPINFO = zeroed();
+        info.bmiHeader = BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            ..zeroed()
+        };
+        let mut bits = null_mut();
+        let bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+        if bmp.is_null() {
+            DeleteDC(dc);
+            return None;
+        }
+        let old = SelectObject(dc, bmp);
+        if old.is_null() {
+            DeleteObject(bmp);
+            DeleteDC(dc);
+            return None;
+        }
+        Some(Self {
+            dc,
+            bmp,
+            old,
+            bits: bits.cast(),
+            width,
+            height,
+        })
+    }
+}
+impl Drop for Surface {
+    fn drop(&mut self) {
+        unsafe {
+            SelectObject(self.dc, self.old);
+            DeleteObject(self.bmp);
+            DeleteDC(self.dc);
+        }
+    }
+}
 struct App {
+    surface: Option<Surface>,
+    menu: menu::AudioMenu,
+    placement: placement::Placement,
+    monitor: gpu::Monitor,
+    dashboard: dashboard::Dashboard,
     feed: media::Feed,
     sound: Option<media::Sound>,
-    track: media::Track,
+    track: std::sync::Arc<media::Track>,
     waves: [f32; 50],
     open: bool,
     anim: f32,
@@ -181,6 +247,11 @@ struct App {
 impl App {
     fn new() -> Self {
         Self {
+            surface: None,
+            menu: Default::default(),
+            placement: placement::Placement::new(),
+            monitor: gpu::Monitor::start(),
+            dashboard: Default::default(),
             feed: media::Feed::start(),
             sound: media::Sound::connect().ok(),
             track: Default::default(),
@@ -196,7 +267,11 @@ impl App {
         }
     }
     fn flip(&mut self) {
+        self.menu.visible = false;
         self.open = !self.open;
+        self.monitor.enable(self.open);
+        self.dashboard = Default::default();
+        self.dashboard.push(SAMPLE.get());
         self.flyout = false;
         self.last = Instant::now();
     }
@@ -222,29 +297,23 @@ impl App {
             self.waves[49] = 0.34 * self.waves[48] + 0.66 * peak;
         }
     }
-    unsafe fn paint(&self, hwnd: HWND) {
+    unsafe fn paint(&mut self, hwnd: HWND) {
         let a = self.anim * self.anim * (3. - 2. * self.anim);
         let width = WIDTH + ((FULL - WIDTH) as f32 * a) as i32;
         let height = HEIGHT + ((TALL - HEIGHT) as f32 * a) as i32;
         let screen = GetDC(null_mut());
-        let dc = CreateCompatibleDC(screen);
-        let mut info: BITMAPINFO = zeroed();
-        info.bmiHeader = BITMAPINFOHEADER {
-            biSize: size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: width,
-            biHeight: -height,
-            biPlanes: 1,
-            biBitCount: 32,
-            ..zeroed()
-        };
-        let mut bits = null_mut();
-        let bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
-        if bmp.is_null() {
-            DeleteDC(dc);
+        if self
+            .surface
+            .as_ref()
+            .is_none_or(|b| b.width != width || b.height != height)
+        {
+            self.surface = Surface::new(screen, width, height);
+        }
+        let Some(surface) = &self.surface else {
             ReleaseDC(null_mut(), screen);
             return;
-        }
-        let old = SelectObject(dc, bmp);
+        };
+        let (dc, bits) = (surface.dc, surface.bits);
         bar(dc, 0, 0, width, height, 0x0c0909);
         SetBkMode(dc, TRANSPARENT as i32);
         SetTextAlign(dc, TA_CENTER);
@@ -269,7 +338,7 @@ impl App {
             SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
             label(dc, 46, 10, 14, 0xececec, &time);
             icon(dc, 295, 19, 13, 0xe70e);
-            label(dc, 520, 12, 11, PALE, "ISLA LAB   0.2");
+            label(dc, 520, 12, 11, PALE, "ISLA LAB   0.3");
             bar(dc, 326, 46, 1, 155, 0x302d2d);
             let accent = if t.accent == 0 { PALE } else { t.accent };
             icon(dc, 59, 80, 30, 0xe8d6);
@@ -335,29 +404,21 @@ impl App {
             ] {
                 icon(dc, x, 188, if x == 162 { 27 } else { 18 }, i);
             }
-            label(dc, 457, 57, 14, 0xf5f3f3, "Rendimiento");
-            SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2 + 85, null_mut());
-            ring(dc, 411, "CPU", stats.cpu, PALE);
-            ring(dc, 503, "RAM", stats.ram, 0xffaeba);
-            SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
-            label(
-                dc,
-                457,
-                164,
-                12,
-                0xbeb5b5,
-                if t.seekable {
-                    "Arrastra la onda para buscar"
-                } else if t.id.is_empty() {
-                    "Sin sesión multimedia"
-                } else {
-                    "Posición de solo lectura"
-                },
-            );
+            if self.menu.visible {
+                self.menu.draw(dc);
+            } else {
+                self.dashboard.draw(dc, stats);
+            }
             if self.flyout {
                 let level = self.sound.as_ref().and_then(|s| s.level());
                 let n = (98. * level.unwrap_or(0.)) as i32;
-                bar(dc, 25, 32, 44, 137, 0x272121);
+                let brush = GetStockObject(DC_BRUSH);
+                SetDCBrushColor(dc, 0x272121);
+                let old_brush = SelectObject(dc, brush);
+                let old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+                RoundRect(dc, 24, 31, 71, 170, 34, 34);
+                SelectObject(dc, old_brush);
+                SelectObject(dc, old_pen);
                 label(
                     dc,
                     47,
@@ -375,10 +436,13 @@ impl App {
         GdiFlush();
         let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (width * height) as usize);
         if a >= 0.5 {
+            if !self.menu.visible {
+                self.dashboard.rings(pixels, width, height, stats);
+            }
             if let Some(art) = &t.cover {
                 for y in 0i32..74 {
                     for x in 0i32..74 {
-                        if self.flyout && (3..47).contains(&x) {
+                        if self.flyout && (2..49).contains(&x) {
                             continue;
                         }
                         let dx = (x - 37).abs().saturating_sub(23).max(0);
@@ -428,16 +492,11 @@ impl App {
                 )
                 .unwrap();
             }
-            SelectObject(dc, old);
-            DeleteObject(bmp);
-            DeleteDC(dc);
+
             ReleaseDC(null_mut(), screen);
             return;
         }
-        let dest = POINT {
-            x: (GetSystemMetrics(SM_CXSCREEN) - width) / 2,
-            y: Y,
-        };
+        let dest = self.placement.origin(width, height);
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
             BlendFlags: 0,
@@ -461,9 +520,7 @@ impl App {
         if shown == 0 {
             PostQuitMessage(4);
         }
-        SelectObject(dc, old);
-        DeleteObject(bmp);
-        DeleteDC(dc);
+
         ReleaseDC(null_mut(), screen);
     }
 }
@@ -509,6 +566,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
         match msg {
             WM_TIMER if w == 1 => {
                 sample();
+                if app.open {
+                    if let Some(v) = app.monitor.read() {
+                        app.dashboard.gpu = v;
+                    }
+                    app.dashboard.push(SAMPLE.get());
+                }
                 if !app.volume_drag {
                     app.sound = media::Sound::connect().ok();
                 }
@@ -517,7 +580,25 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_TIMER => {
+                let changed = app.menu.update(&app.feed);
+                let was_static = !changed
+                    && app.anim == 1.
+                    && !app.flyout
+                    && !app.track.playing
+                    && app.drag.is_none();
+                let before = app.track.clone();
                 app.tick();
+                if was_static
+                    && app.anim == 1.
+                    && before.id == app.track.id
+                    && before.failed == app.track.failed
+                    && before.seekable == app.track.seekable
+                    && before.duration == app.track.duration
+                    && (before.position() - app.track.position()).abs() < 0.1
+                    && !app.track.playing
+                {
+                    return;
+                }
                 if app.anim == 0. && !app.open {
                     KillTimer(hwnd, 3);
                 } else if app.anim == 1. && app.open {
@@ -545,14 +626,15 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 if app.anim == 0. || (app.anim == 1. && y < 31) {
                     if app.anim == 0. {
                         if let Some(k) = media_key(x) {
-                            key(k);
+                            app.feed.send(Action::Transport(k));
                             return;
                         }
                     }
-                    app.flip();
-                    SetTimer(hwnd, 3, 16, None);
+                    app.placement.start(hwnd);
                 } else if app.anim == 1. {
-                    if app.flyout && (21..=73).contains(&x) && (49..=169).contains(&y) {
+                    if app.menu.visible && x > 326 {
+                        app.menu.click(&app.feed, x, y);
+                    } else if app.flyout && (21..=73).contains(&x) && (49..=169).contains(&y) {
                         app.volume_drag = true;
                         SetCapture(hwnd);
                         if let Some(sound) = &app.sound {
@@ -573,21 +655,23 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                                     s.toggle()
                                 }
                             }
-                            80..=130 => key(VK_MEDIA_PREV_TRACK as u8),
-                            137..=187 => key(VK_MEDIA_PLAY_PAUSE as u8),
-                            194..=244 => key(VK_MEDIA_NEXT_TRACK as u8),
-                            252..=302 => {
-                                let _ = std::process::Command::new("explorer.exe")
-                                    .arg("ms-settings:sound")
-                                    .spawn();
+                            80..=130 => app.feed.send(Action::Transport(VK_MEDIA_PREV_TRACK as u8)),
+                            137..=187 => {
+                                app.feed.send(Action::Transport(VK_MEDIA_PLAY_PAUSE as u8))
                             }
+                            194..=244 => {
+                                app.feed.send(Action::Transport(VK_MEDIA_NEXT_TRACK as u8))
+                            }
+                            252..=302 => app.menu.toggle(&app.feed),
                             _ => {}
                         }
                     }
                 }
             }
             WM_MOUSEMOVE => {
-                if app.volume_drag {
+                if app.placement.drag.is_some() {
+                    app.placement.update();
+                } else if app.volume_drag {
                     if let Some(s) = &app.sound {
                         s.set(volume_at(y));
                     }
@@ -614,13 +698,18 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_LBUTTONUP => {
-                if app.volume_drag {
+                if app.placement.drag.is_some() {
+                    if app.placement.finish() {
+                        app.flip();
+                        SetTimer(hwnd, 3, 16, None);
+                    }
+                } else if app.volume_drag {
                     app.volume_drag = false;
                 } else if let Some((id, f)) =
                     app.drag.as_mut().filter(|_| app.paused_until.is_none())
                 {
                     *f = fraction(x);
-                    app.feed.seek(id.clone(), *f);
+                    app.feed.send(Action::Seek(id.clone(), *f));
                     app.paused_until = Some(Instant::now() + Duration::from_millis(700));
                 }
                 if GetCapture() == hwnd {
@@ -628,6 +717,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_CAPTURECHANGED => {
+                app.placement.drag = None;
                 app.volume_drag = false;
                 if app.paused_until.is_none() {
                     app.drag = None;
@@ -677,6 +767,8 @@ fn main() {
         sample();
         if std::env::args().any(|s| s == "--expanded") {
             app.open = true;
+            app.monitor.enable(true);
+            app.dashboard.push(SAMPLE.get());
             app.anim = 1.;
             SetTimer(hwnd, 3, 80, None);
         }
@@ -727,11 +819,22 @@ mod tests {
         unsafe {
             app.paint(null_mut());
         }
-        app.track.title = "Horizonte".into();
-        app.track.artist = "Isla Lab".into();
-        app.track.duration = 244.;
-        app.track.seekable = true;
-        app.track.playing = true;
+        let track = std::sync::Arc::make_mut(&mut app.track);
+        track.title = "Horizonte".into();
+        track.accent = 0x94afff;
+        track.cover = Some(std::sync::Arc::new(dashboard::demo_cover()));
+        for i in 0..20 {
+            app.dashboard.gpu = Some((i * 11 % 26) + 7);
+            app.dashboard.push(Sample {
+                cpu: Some((i * 27 % 46) + 10),
+                ram: Some(50 + (i * 7 % 14)),
+                ticks: None,
+            });
+        }
+        track.artist = "Isla Lab".into();
+        track.duration = 244.;
+        track.seekable = true;
+        track.playing = true;
         app.drag = Some(("demo".into(), 0.4));
         for (i, v) in app.waves.iter_mut().enumerate() {
             *v = (i as f32 * 0.46).sin().abs();
@@ -741,6 +844,9 @@ mod tests {
             ram: Some(61),
             ticks: None,
         });
+        if std::env::var_os("ISLA_MENU_PREVIEW").is_some() {
+            app.menu.demo();
+        }
         unsafe { app.paint(null_mut()) }
     }
     #[test]
