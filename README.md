@@ -114,3 +114,9 @@ En **Panel de Isla → General** o con clic derecho puedes activar dos opciones 
 - **Ocultación inteligente** oculta la isla cuando se superpone a la ventana activa. Para verla temporalmente, mantén el cursor un instante en el borde superior donde estaba la isla y baja hacia ella.
 
 La chincheta tiene prioridad sobre la ocultación inteligente. Al desfijar la isla se recupera automáticamente la preferencia de ocultación anterior. En juegos o videos a pantalla completa tiene prioridad **Ocultar en pantalla completa**. Si la isla está oculta, puedes abrir el panel desde la bandeja del sistema.
+
+## Temas visuales
+
+En **Panel de Isla → Apariencia** elige Clásico, AMOLED (negro puro), Cristal (degradado translúcido con opacidad regulable del 72 al 98 %) o Personal (color de fondo con contraste protegido). Cristal no desenfoca las ventanas del escritorio. Los ajustes se conservan en el perfil del usuario.
+
+El borde luminoso opcional sigue el color de acento y cambia durante los avisos. Lectura suspende el brillo. Desactiva **Color de la portada** si prefieres mantener tu acento aunque cambie la canción.

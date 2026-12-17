@@ -53,6 +53,7 @@ partial class Isla {
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
         Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},Shape,0);
         ConfigureHud(menu);
+        SkinMenu(menu);
         Choice(menu,"Position","Posición",new[]{"Izquierda","Centro","Derecha"},i=>{alignment=i; Position();},1);
         Choice(menu,"Scale","Tamaño",new[]{"Pequeño","Normal","Grande"},i=>{
             double size=Math.Min(0.85+i*0.15,SystemParameters.WorkArea.Width/660);
@@ -76,7 +77,7 @@ partial class Isla {
     }
     string FormsPath() {return System.Reflection.Assembly.GetExecutingAssembly().Location;}
     void Track(bool visible) {
-        if(!visible) Accent(theme);
+        if(!visible) {albumAccent=null;Accent(theme);}
         if(visible==hasTrack) return;
         hasTrack=visible;
         Get<DockPanel>("timeline").Visibility=Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
@@ -121,7 +122,7 @@ partial class Isla {
             Get<TextBlock>("song").ToolTip=info.Title;
             Get<TextBlock>("artist").Text=String.IsNullOrWhiteSpace(info.Artist) || info.Artist=="Unknown Artist"?System.IO.Path.GetFileNameWithoutExtension(SourceName(session)):info.Artist;
             var art=(ImageBrush)window.FindName("cover");
-            art.ImageSource=null; SetMini(null); Accent(theme);
+            art.ImageSource=null; SetMini(null); albumAccent=null; Accent(theme);
             if(info.Thumbnail!=null) {
                 using(var raw=await Read(info.Thumbnail.OpenReadAsync()))
                 using(var reader=new Windows.Storage.Streams.DataReader(raw)) {

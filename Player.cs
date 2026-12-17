@@ -29,7 +29,9 @@ partial class Isla {
         return false;
     }
     void Accent(Brush value) {
+        if(albumItem!=null && albumItem.IsChecked && albumAccent!=null) value=albumAccent;
         accent=value;
+        UpdateGlow();
         Get<Slider>("seek").Foreground=value;
         Get<Button>("start").Background=Get<TextBlock>("label").Foreground=Get<TextBlock>("power").Foreground=value;
         foreach(Border bar in Get<StackPanel>("wave").Children) bar.Background=value;
@@ -44,7 +46,8 @@ partial class Isla {
             double weight=(1+Math.Max(data[i],Math.Max(data[i+1],data[i+2]))-Math.Min(data[i],Math.Min(data[i+1],data[i+2])))*data[i+3];
             r+=data[i+2]*weight;g+=data[i+1]*weight;b+=data[i]*weight;sum+=weight;
         }
-        if(sum>0) Accent(new SolidColorBrush(Color.FromRgb((byte)(110+145*r/(255*sum)),(byte)(110+145*g/(255*sum)),(byte)(110+145*b/(255*sum)))));
+        if(sum>0) albumAccent=new SolidColorBrush(Color.FromRgb((byte)(110+145*r/(255*sum)),(byte)(110+145*g/(255*sum)),(byte)(110+145*b/(255*sum))));
+        Accent(theme);
     }
     string SourceName(Session s) {
         string id=s.SourceAppUserModelId;

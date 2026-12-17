@@ -23,6 +23,7 @@ partial class Isla {
     void Corners() {
         double radius=expanded?29:reading?17:21;
         pill.CornerRadius=docked?new CornerRadius(0,0,radius,radius):new CornerRadius(radius);
+        UpdateGlow();
     }
     void Widget(int index) {
         string[] names={"calendar","files","timer"};

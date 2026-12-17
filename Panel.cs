@@ -103,6 +103,9 @@ partial class Isla {
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
+                ThemeCards();
+                Switch("Borde luminoso",glowItem);
+                Switch("Color de la portada",albumItem);
                 Options("Diseño","Shape");Options("Posición","Position");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen lateral",hudOption);break;
             case 2:
                 Switch((string)quietOption.Header,quietOption);
@@ -130,6 +133,7 @@ partial class Isla {
         var menu=new ContextMenu();
         SetupFullscreen(menu);
         TestVisibility();
+        TestSkins();
         quietOption=new MenuItem{Header="No molestar"};
         readingOption=new MenuItem();
         counterOption=new MenuItem();
