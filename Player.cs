@@ -251,11 +251,11 @@ partial class Isla {
             double level=audio.Peak();
             silent=level>0 || expanded?0:Math.Min(15,silent+1);
             // Keep the HUD and device checks on the same 3/15-tick boundaries.
-            bool slow=silent==15 && frame%3==0;
+            bool slow=(silent==15 || saverOption.IsChecked) && frame%3==0;
             var interval=slow?idle:fast;
             if(pulse.Interval!=interval) pulse.Interval=interval;
             frame=(frame+(slow?3:1))%60;
-            if(!expanded && !slow) {
+            if(!expanded && silent<15) {
                 for(int i=bars.Count-1;i>0;i--) ((Border)bars[i]).Height=((Border)bars[i-1]).Height;
                 ((Border)bars[0]).Height=2+18*Math.Sqrt(Math.Max(0,level));
             }
@@ -263,7 +263,7 @@ partial class Isla {
             if(!expanded) return;
             if(hasTrack && playing && Animate && !dragging && !keyboardSeek) progressWave.Sample(level);
             if(hasTrack) Progress();
-            if(frame%4==0 && !volume.IsMouseCaptureWithin) {
+            if((slow || frame%4==0) && !volume.IsMouseCaptureWithin) {
                 double v=audio.Level; syncing=true;
                 var mute=Get<Button>("mute");
                 bool muted=audio.Muted;

@@ -48,30 +48,44 @@ partial class Isla {
         if(limits!=null && limits.limit_id!=null && limits.limit_id!="codex") return null;
         return record;
     }
-    static UsageRecord LocalUsage() {
+    UsageRecord cachedCodex;
+    UsageRecord LocalUsage(bool force) {
         string root=Environment.GetEnvironmentVariable("CODEX_HOME");
         if(String.IsNullOrEmpty(root)) root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex");
         var dir=new DirectoryInfo(Path.Combine(root,"sessions"));
         if(!dir.Exists) return null;
         UsageRecord latest=null;
-        foreach(var file in dir.EnumerateFiles("rollout-*.jsonl",SearchOption.AllDirectories).OrderByDescending(x=>x.LastWriteTimeUtc).Take(4)) {
+        var files=dir.EnumerateFiles("rollout-*.jsonl",SearchOption.AllDirectories).OrderByDescending(x=>x.LastWriteTimeUtc).Take(4).ToArray();
+        string key=ScanKey(files);
+        if(!force && scanKeys[0]==key) return cachedCodex;
+        scanKeys[0]=null;
+        bool complete=true;
+        foreach(var file in files) {
             if(latest!=null && file.LastWriteTimeUtc<latest.Captured) break;
             try {
                 using(var stream=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
                     stream.Position=Math.Max(0,stream.Length-2097152);
                     using(var reader=new StreamReader(stream)) {
-                        var rows=reader.ReadToEnd().Split('\n');
-                        for(int i=rows.Length-1;i>=0;i--) {
+                        string tail=reader.ReadToEnd();
+                        int start=tail.Length;
+                        while(start>0) {
+                            int end=start;
+                            start=tail.LastIndexOf('\n',end-1)+1;
+                            int count=end-start;
+                            int offset=start;
+                            start--;
+                            if(count>32768 || tail.IndexOf("\"type\":\"token_count\"",offset,count,StringComparison.Ordinal)<0) continue;
                             UsageRecord candidate;
-                            try {candidate=ParseUsage(rows[i]);} catch(ArgumentException){continue;} catch(InvalidOperationException){continue;}
+                            try {candidate=ParseUsage(tail.Substring(offset,count));} catch(ArgumentException){continue;} catch(InvalidOperationException){continue;}
                             if(candidate==null) continue;
                             if(latest==null || candidate.Captured>latest.Captured) latest=candidate;
                             break;
                         }
                     }
                 }
-            } catch(IOException) {}
+            } catch(IOException) {complete=false;}
         }
+        if(complete && latest!=null) {cachedCodex=latest;scanKeys[0]=key;}
         return latest;
     }
     readonly MenuItem usageOption=new MenuItem{IsCheckable=true};
@@ -113,11 +127,23 @@ partial class Isla {
         power.Text=left+"%";
         return true;
     }
+    readonly MenuItem saverOption=new MenuItem{IsCheckable=true};
+    void ApplySaver(bool on) {
+        saverOption.IsChecked=on;
+        usageClock.Interval=TimeSpan.FromSeconds(on?180:60);
+        agentClock.Interval=TimeSpan.FromSeconds(on?9:3);
+        counterTimer.Interval=TimeSpan.FromSeconds(on?6:3);
+    }
     void SetupUsage() {
+        ApplySaver(Preference("PowerSaver"));
+        saverOption.Click+=delegate {
+            ApplySaver(saverOption.IsChecked);
+            Registry.SetValue(settings,"PowerSaver",saverOption.IsChecked?1:0);
+        };
         SetupAgents();
         usageOption.IsChecked=(int)(Registry.GetValue(settings,"CompactUsage",1)??1)==1;
         usageOption.Click+=delegate {Registry.SetValue(settings,"CompactUsage",usageOption.IsChecked?1:0);Update();};
-        Get<Button>("refreshUsage").Click+=delegate {RefreshUsage();};
+        Get<Button>("refreshUsage").Click+=delegate {RefreshUsage(true);};
         usageClock.Tick+=delegate {RefreshUsage();};
         window.Loaded+=delegate {
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--test")>=0) return;
@@ -140,10 +166,10 @@ partial class Isla {
         Get<TextBlock>(id+"Label").Text=name;
         return label;
     }
-    async void RefreshUsage() {
+    async void RefreshUsage(bool force=false) {
         if(readingUsage) return;
         readingUsage=true;
-        try {await ScanAgents();}
+        try {await ScanAgents(force);}
         catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex.GetType().Name);}
         finally {readingUsage=false;}
         DisplayAgent();
@@ -166,6 +192,14 @@ partial class Isla {
         sample.used_percent=null;
         if(sample.Available(sample.Reset.AddMinutes(-1))!=null) throw new Exception("Cuota ausente");
         if(!RingArc(52,4,0).IsEmpty() || RingArc(52,4,50).Bounds.Height<47 || !(RingArc(18,2.5,100) is EllipseGeometry)) throw new Exception("Anillo de uso");
+        bool saved=saverOption.IsChecked;
+        ApplySaver(true);
+        if(usageClock.Interval.TotalSeconds!=180 || counterTimer.Interval.TotalSeconds!=6 || agentClock.Interval.TotalSeconds!=9)
+            throw new Exception("Modo ahorro");
+        ApplySaver(false);
+        if(usageClock.Interval.TotalSeconds!=60 || counterTimer.Interval.TotalSeconds!=3 || agentClock.Interval.TotalSeconds!=3)
+            throw new Exception("Restaurar rendimiento");
+        ApplySaver(saved);
         TestAgents();
         Widget(7);
         if(!Get<StackPanel>("usageView").IsVisible) throw new Exception("Widget de uso");

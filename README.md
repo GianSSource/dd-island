@@ -1,4 +1,10 @@
-# Isla 2.3.2 — Reproductor
+# Isla 2.3.3 — Ahorro de energía
+
+En **Panel → General**, activa **Ahorro de energía** para reducir la frecuencia del medidor de audio a unas cinco muestras por segundo. La detección del agente activo pasa de 3 a 9 segundos, los contadores de mensajería de 3 a 6 segundos y el uso de IA de 1 a 3 minutos. La opción se guarda en este equipo y viene desactivada.
+
+El monitor compara las rutas, tamaños y fechas de modificación de los registros recientes para reutilizar los recuentos completos durante el día. La actualización manual vuelve a leer los registros. La caché en memoria guarda métricas y metadatos de archivos.
+
+## Reproductor
 
 La barra muestra el nivel reciente de la salida de Windows mientras se reproduce música. El color indica el progreso de la pista. Pulsa o arrastra para buscar una posición en reproductores compatibles. También puedes usar las flechas con la barra enfocada.
 

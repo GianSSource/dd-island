@@ -26,8 +26,12 @@ partial class Isla {
     string[] scanNote=new string[8];
     string DateKey(int i,DateTime day) {return i+"."+day.ToString("yyyyMMdd",CultureInfo.InvariantCulture);}
     long Amount(string key) {long n;return usageBook.TryGetValue(key,out n)?n:0;}
+    string savedUsage;
     void StoreUsage() {
-        Registry.SetValue(settings,"UsageBook",new JavaScriptSerializer().Serialize(usageBook));
+        string text=new JavaScriptSerializer().Serialize(usageBook);
+        if(text==savedUsage) return;
+        Registry.SetValue(settings,"UsageBook",text);
+        savedUsage=text;
     }
     void SetupAgents() {
         var xml=new XmlDocument();
@@ -39,6 +43,7 @@ partial class Isla {
             var text=Registry.GetValue(settings,"UsageBook","{}") as string;
             foreach(var pair in new JavaScriptSerializer().Deserialize<Dictionary<string,long>>(text))
                 usageBook[pair.Key]=pair.Value;
+            savedUsage=text;
         } catch(Exception) {usageBook.Clear();}
         agentChoice=(int)Clamp((int)(Registry.GetValue(settings,"UsageAgent",-1)??-1),-1,7);
         agentAlerts.IsChecked=(int)(Registry.GetValue(settings,"UsageAlerts",1)??1)==1;
@@ -93,7 +98,13 @@ partial class Isla {
         public Dictionary<string,long> days=new Dictionary<string,long>();
         public bool partial;
     }
-    SampleSet ReadLocal(int i,string root) {
+    // Only the scanner thread accesses these snapshots. Never retain conversation text.
+    readonly string[] scanKeys=new string[3];
+    readonly SampleSet[] cachedSamples=new SampleSet[3];
+    static string ScanKey(IEnumerable<FileInfo> files) {
+        return DateTime.Today.Ticks+"|"+String.Join("|",files.Select(f=>f.FullName+"|"+f.Length+"|"+f.LastWriteTimeUtc.Ticks));
+    }
+    SampleSet ReadLocal(int i,string root,bool force) {
         var data=new SampleSet();
         var dir=new DirectoryInfo(i==1?Path.Combine(root,"projects"):root);
         if(!dir.Exists) return data;
@@ -101,6 +112,9 @@ partial class Isla {
         var json=new JavaScriptSerializer{MaxJsonLength=2097152};
         var files=dir.EnumerateFiles(i==1?"*.jsonl":"session-*.json*",SearchOption.AllDirectories)
             .Where(x=>x.LastWriteTime>=DateTime.Today.AddDays(-6)).OrderByDescending(x=>x.LastWriteTimeUtc).Take(41).ToList();
+        string key=ScanKey(files);
+        if(!force && scanKeys[i]==key) return cachedSamples[i];
+        scanKeys[i]=null;
         data.partial=files.Count>40;
         long budget=32000000;
         foreach(var file in files.Take(40)) {
@@ -125,6 +139,7 @@ partial class Isla {
                 }
             } catch(Exception) {data.partial=true;}
         }
+        if(!data.partial) {cachedSamples[i]=data;scanKeys[i]=key;}
         return data;
     }
     void CountRow(int i,Map row,SampleSet data,HashSet<string> seen) {
@@ -146,17 +161,17 @@ partial class Isla {
         }
         return false;
     }
-    async System.Threading.Tasks.Task ScanAgents() {
+    async System.Threading.Tasks.Task ScanAgents(bool force) {
         string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var detected=new bool[agents.Length];
         var sets=new SampleSet[3];
         UsageRecord codex=null;
         await System.Threading.Tasks.Task.Run(delegate {
-            try {codex=LocalUsage();} catch(IOException) {} catch(UnauthorizedAccessException) {}
+            try {codex=LocalUsage(force);} catch(IOException) {} catch(UnauthorizedAccessException) {}
             for(int i=0;i<agents.Length;i++) {
                 string root=Path.Combine(home,roots[i]);
                 detected[i]=Directory.Exists(root) || OnPath(executables[i]);
-                if(i==1 || i==2) try {sets[i]=ReadLocal(i,root);} catch(Exception) {}
+                if(i==1 || i==2) try {sets[i]=ReadLocal(i,root,force);} catch(Exception) {}
             }
         });
         installed=detected;lastUsage=codex;
@@ -301,6 +316,21 @@ partial class Isla {
     }
     void TestAgents() {
         var j=new JavaScriptSerializer();
+        string dir=Path.Combine(Path.GetTempPath(),"isla-test-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string file=Path.Combine(dir,"session-test.jsonl");
+        try {
+            string row=j.Serialize(new {type="gemini",timestamp=DateTime.UtcNow.ToString("o"),tokens=new {total=43}})+Environment.NewLine;
+            File.WriteAllText(file,row);
+            var first=ReadLocal(2,dir,false);
+            if(first.days.Values.Sum()!=43 || first!=ReadLocal(2,dir,false) || first==ReadLocal(2,dir,true))
+                throw new Exception("Caché y actualización manual");
+            File.AppendAllText(file,row);
+            if(ReadLocal(2,dir,false).days.Values.Sum()!=86) throw new Exception("Registro actualizado");
+        } finally {
+            File.Delete(file);Directory.Delete(dir);
+            scanKeys[2]=null;cachedSamples[2]=null;
+        }
         if(marks.Count!=8 || AgentTokens(1,j.Deserialize<Map>("{\"type\":\"assistant\",\"message\":{\"usage\":{\"input_tokens\":12,\"output_tokens\":8}}}"))!=20 ||
             AgentTokens(2,j.Deserialize<Map>("{\"type\":\"gemini\",\"tokens\":{\"total\":43}}"))!=43 ||
             Threshold(74)!=0 || Threshold(75)!=75 || Threshold(91)!=90 || Threshold(100)!=100)

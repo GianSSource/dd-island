@@ -118,6 +118,7 @@ partial class Isla {
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Ocultar durante juegos",gameOption,"Detecta Direct3D exclusivo en esta pantalla. La chincheta mantiene la isla visible salvo que actives Ocultar en pantalla completa.");
                 Switch("Uso de IA en la cápsula",usageOption,"Muestra un anillo con el porcentaje restante de la ventana corta del agente elegido en lugar de la fecha. La batería tiene prioridad.");
+                Switch("Ahorro de energía",saverOption,"Reduce la frecuencia de las ondas, los contadores de mensajes y el monitor de IA. Puedes actualizar el uso de IA manualmente.");
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
