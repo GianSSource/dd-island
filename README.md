@@ -95,3 +95,13 @@ El historial se mantiene en memoria hasta cerrar Isla. **Limpiar** vacía única
 
 - **Notificaciones** conserva las últimas 50 fuentes y horas de avisos, sin el texto de los mensajes. Incluye avisos recibidos mientras la isla se oculta automáticamente, excepto durante No molestar o Lectura.
 - **Navegación** recibe una importación manual de hasta 50 direcciones HTTP o HTTPS de los últimos siete días. Para importar, activa la recepción de la extensión en Avisos. En los detalles de la extensión 1.2 abre Opciones de extensiones → Importar últimas páginas. El navegador pide permiso de historial y la extensión lo retira al terminar. Se omiten direcciones con credenciales, parámetros de consulta y fragmentos. La ruta puede incluir información personal. Cada importación sustituye la lista anterior. Al abrir una dirección desde Isla se usa el navegador predeterminado y la dirección simplificada, que en algunos sitios puede llevar a otra vista.
+
+## Diseño de escritorio
+
+En **Panel de Isla → Apariencia** elige la muesca anclada al borde superior o la cápsula flotante. Ambas muestran una miniportada si el reproductor comparte su imagen. En la vista ampliada, los iconos a ambos lados del transporte permiten elegir el reproductor y la salida de audio.
+
+- **Fecha** muestra una semana. Las flechas avanzan o retroceden siete días. «Hoy» vuelve a la fecha actual. No consulta eventos de cuentas externas.
+- **Bandeja** acepta archivos y carpetas del Explorador. También puedes soltarlos sobre la isla contraída. Conserva referencias en memoria hasta cerrar Isla. Pulsa un elemento para copiarlo, copiar su ruta o mostrarlo en el Explorador. Arrástralo a otra ubicación para copiarlo. La × quita la referencia sin borrar el original.
+- **Enfoque** conserva el temporizador de 25 minutos.
+
+Al cambiar el volumen principal, aparece brevemente un control vertical en el borde izquierdo. Puedes arrastrarlo o usar la rueda sobre la isla contraída. El indicador se puede desactivar en Apariencia y no se muestra en No molestar, Lectura o durante la ocultación automática. El indicador propio de Windows puede seguir apareciendo.

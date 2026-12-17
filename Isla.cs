@@ -49,12 +49,13 @@ partial class Isla {
         Update();
     }
     void Update() {
+        if(lastDate!=DateTime.Today) {lastDate=DateTime.Today;DrawWeek(lastDate);}
         if (running) {
             remaining = Math.Max(0,(end-DateTime.UtcNow).TotalSeconds);
             if (remaining==0) {
                 running=false;
                 if(!Quiet) System.Media.SystemSounds.Exclamation.Play();
-                if (!concealed && !Quiet && window.IsVisible) Expand(true);
+                if (!concealed && !Quiet && window.IsVisible) {Widget(2);Expand(true);}
                 if (!concealed && !Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
             }
         }
@@ -70,6 +71,7 @@ partial class Isla {
         Get<TextBlock>("power").Text=battery?((p.PowerLineStatus==Forms.PowerLineStatus.Online?"⚡ ":"")+p.BatteryLifePercent.ToString("P0")):DateTime.Now.ToString("dd/MM");
     }
     void ToggleTimer() {
+        if(lastDate!=DateTime.Today) {lastDate=DateTime.Today;DrawWeek(lastDate);}
         if (running) { Update(); running=false; }
         else {
             if (remaining<=0) remaining=duration;
@@ -87,10 +89,10 @@ partial class Isla {
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
             if(!e.Handled && !InControl(e.OriginalSource)) { hoverTimer.Stop(); Expand(!expanded); }
         };
-        window.Deactivated += delegate { if(expanded && !popup.IsOpen) Expand(false); };
+        window.Deactivated += delegate { if(expanded && !popup.IsOpen && !shelfMenu) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
         Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
-        Media("down",174); Media("up",175); SetupPlayer();
+        Media("down",174); Media("up",175); SetupPlayer(); InitWidgets();
         Update();
     }
     int Run(bool test) {
@@ -98,8 +100,8 @@ partial class Isla {
         Init();
         if(test) {
             Configure(new ContextMenu()); Expand(true); ToggleTimer(); ToggleTimer();
-            window.Measure(new Size(390,404));
-            window.Arrange(new Rect(0,0,390,404));
+            window.Measure(new Size(660,293));
+            window.Arrange(new Rect(0,0,660,293));
             StartAlerts();
             Track(true);
             if(!(window.FindName("cover") is System.Windows.Media.ImageBrush)) return 3;
@@ -113,6 +115,7 @@ partial class Isla {
                     alerts=true; window.Opacity=0; window.Show();
                     TestModes();
                     TestPanel();
+                    TestWidgets();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
@@ -149,8 +152,8 @@ partial class Isla {
                     if(session!=null && seek.IsEnabled && length>20) {
                         pill.BeginAnimation(FrameworkElement.WidthProperty,null);
                         pill.BeginAnimation(FrameworkElement.HeightProperty,null);
-                        pill.Width=352; pill.Height=352;
-                        window.Measure(new Size(390,404)); window.Arrange(new Rect(0,0,390,404)); window.UpdateLayout();
+                        pill.Width=606; pill.Height=242;
+                        window.Measure(new Size(660,293)); window.Arrange(new Rect(0,0,660,293)); window.UpdateLayout();
                         seek.Measure(new Size(224,24)); seek.Arrange(new Rect(0,0,224,24)); seek.UpdateLayout();
                         dragging=true;
                         PreviewPosition(new Point(seek.ActualWidth/2,8));

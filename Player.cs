@@ -22,7 +22,7 @@ partial class Isla {
     bool InControl(object source) {
         var node=source as DependencyObject;
         while(node!=null && node!=pill) {
-            if(node==seekArea || node is Slider || node is Button) return true;
+            if(node==Get<Grid>("widgets") || node==seekArea || node is Slider || node is Button) return true;
             if(!(node is Visual)) break;
             node=VisualTreeHelper.GetParent(node);
         }
@@ -30,6 +30,7 @@ partial class Isla {
     }
     void Accent(Brush value) {
         accent=value;
+        Get<Slider>("seek").Foreground=value;
         Get<Button>("start").Background=Get<TextBlock>("label").Foreground=Get<TextBlock>("power").Foreground=value;
         foreach(Border bar in Get<StackPanel>("wave").Children) bar.Background=value;
     }
@@ -223,6 +224,7 @@ partial class Isla {
             double level=audio.Peak();
             for(int i=bars.Count-1;i>0;i--) ((Border)bars[i]).Height=((Border)bars[i-1]).Height;
             ((Border)bars[0]).Height=2+18*Math.Sqrt(Math.Max(0,level));
+            if(frame%3==0) CheckVolumeHud();
             if(!expanded) return;
             if(hasTrack) Progress();
             if(frame%4==0 && !volume.IsMouseCaptureWithin) {

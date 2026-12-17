@@ -45,7 +45,7 @@ partial class Isla {
         if(dismiss.IsEnabled) HideNotice();
         if(expanded) Expand(false);
         pill.Visibility=hide?Visibility.Hidden:Visibility.Visible;
-        if(hide) pulse.Stop();
+        if(hide) {pulse.Stop();volumeHud.Hide();}
         else if(!reading) pulse.Start();
     }
     void CheckFullscreen() {

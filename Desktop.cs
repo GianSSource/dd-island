@@ -41,7 +41,7 @@ partial class Isla {
         menu.Items.Add(hover);
         hoverTimer.Tick+=delegate {
             hoverTimer.Stop();
-            if(!reading && hover.IsChecked && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
+            if(!reading && hover.IsChecked && !shelfMenu && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
         };
         Action delay=delegate {
             hoverTimer.Stop();
@@ -51,11 +51,13 @@ partial class Isla {
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
+        Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},Shape,0);
+        ConfigureHud(menu);
         Choice(menu,"Position","Posición",new[]{"Izquierda","Centro","Derecha"},i=>{alignment=i; Position();},1);
         Choice(menu,"Scale","Tamaño",new[]{"Pequeño","Normal","Grande"},i=>{
-            double size=0.85+i*0.15;
+            double size=Math.Min(0.85+i*0.15,SystemParameters.WorkArea.Width/660);
             pill.LayoutTransform=new ScaleTransform(size,size);
-            window.Width=390*size; window.Height=404*size; Position();
+            window.Width=660*size; window.Height=293*size; Position();
         },1);
         Choice(menu,"Color","Color",new[]{"Lavanda","Menta","Durazno"},i=>{
             var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(new[]{"#C5B8FF","#82EFC6","#FFB899"}[i]));
@@ -78,7 +80,9 @@ partial class Isla {
         if(visible==hasTrack) return;
         hasTrack=visible;
         Get<DockPanel>("timeline").Visibility=Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
-        if(expanded) Expand(true);
+        Get<TextBlock>("idle").Visibility=visible?Visibility.Collapsed:Visibility.Visible;
+        if(!visible) {((ImageBrush)window.FindName("cover")).ImageSource=null;SetMini(null);}
+        if(!expanded) ResizeIsland();
     }
     static System.Threading.Tasks.Task<T> Read<T>(Windows.Foundation.IAsyncOperation<T> op) {
         var result=new System.Threading.Tasks.TaskCompletionSource<T>();
@@ -98,6 +102,7 @@ partial class Isla {
             if(active!=session) CancelSeek();
             active=session;
             Get<TextBlock>("source").Text=selected==null?(session==null?"Automático ▾":"Auto · "+SourceName(session)+" ▾"):SourceName(session)+" ▾";
+            Get<Button>("players").ToolTip=Get<TextBlock>("source").Text;
             var playback=session==null?null:session.GetPlaybackInfo();
             playing=playback!=null && playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             Get<Button>("play").Content=playing?"\uE769":"\uE768";
@@ -113,9 +118,10 @@ partial class Isla {
             if(lastTrack==id) return;
             lastTrack=id;
             Get<TextBlock>("song").Text=info.Title;
-            Get<TextBlock>("artist").Text=info.Artist;
+            Get<TextBlock>("song").ToolTip=info.Title;
+            Get<TextBlock>("artist").Text=String.IsNullOrWhiteSpace(info.Artist) || info.Artist=="Unknown Artist"?System.IO.Path.GetFileNameWithoutExtension(SourceName(session)):info.Artist;
             var art=(ImageBrush)window.FindName("cover");
-            art.ImageSource=null; Accent(theme);
+            art.ImageSource=null; SetMini(null); Accent(theme);
             if(info.Thumbnail!=null) {
                 using(var raw=await Read(info.Thumbnail.OpenReadAsync()))
                 using(var reader=new Windows.Storage.Streams.DataReader(raw)) {
@@ -125,8 +131,8 @@ partial class Isla {
                     var stream=new MemoryStream(bytes);
                     var bitmap=new BitmapImage();
                     bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad;
-                    bitmap.DecodePixelWidth=96; bitmap.StreamSource=stream; bitmap.EndInit();
-                    if(active==session && lastTrack==id) {art.ImageSource=bitmap; Palette(bitmap);}
+                    bitmap.DecodePixelWidth=140; bitmap.StreamSource=stream; bitmap.EndInit();
+                    if(active==session && lastTrack==id) {art.ImageSource=bitmap; SetMini(bitmap); Palette(bitmap);}
                 }
             }
         } catch(Exception e) {

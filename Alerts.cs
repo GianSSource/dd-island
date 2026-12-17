@@ -16,10 +16,11 @@ partial class Isla {
     bool? plugged;
     bool alerts=true;
     void ResizeIsland() {
-        var ease=new CubicEase {EasingMode=EasingMode.EaseOut};
-        var duration=TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?260:0);
-        double width=expanded?352:reading?126:dismiss.IsEnabled?312:184;
-        double height=expanded?(hasTrack?352:265):reading?34:42;
+        IEasingFunction ease=expanded?(IEasingFunction)new BackEase{Amplitude=0.36,EasingMode=EasingMode.EaseOut}:new CubicEase{EasingMode=EasingMode.EaseOut};
+        var duration=TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?(expanded?330:230):0);
+        Corners();
+        double width=expanded?606:reading?126:dismiss.IsEnabled?312:hasTrack?228:192;
+        double height=expanded?242:reading?34:42;
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(width,duration){EasingFunction=ease});
         pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(height,duration){EasingFunction=ease});
     }

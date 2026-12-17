@@ -67,6 +67,8 @@ partial class Isla {
     }
     void ModeLayout() {
         bool small=reading && !expanded;
+        RefreshMini();
+        if(Quiet && volumeHud!=null) volumeHud.Hide();
         Get<StackPanel>("modeButtons").Visibility=expanded?Visibility.Visible:Visibility.Collapsed;
         Get<StackPanel>("wave").Visibility=expanded || reading?Visibility.Collapsed:Visibility.Visible;
         Get<TextBlock>("power").Visibility=small?Visibility.Collapsed:Visibility.Visible;

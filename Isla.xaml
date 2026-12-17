@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Isla" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False" Width="390" Height="404" Foreground="White" FontFamily="Segoe UI">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Isla" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False" Width="660" Height="293" Foreground="White" FontFamily="Segoe UI">
 <Window.Resources>
 <Style TargetType="Button">
  <Setter Property="Background" Value="#202124"/><Setter Property="Foreground" Value="White"/>
@@ -8,17 +8,37 @@
  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value=".73"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter>
 </Style>
+<ControlTemplate x:Key="rail" TargetType="RepeatButton">
+<Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}" Margin="-1,0"/></Grid>
+</ControlTemplate>
+<Style TargetType="Slider">
+<Setter Property="Foreground" Value="#F0F0F3"/>
+<Setter Property="Height" Value="22"/>
+<Setter Property="Template"><Setter.Value>
+<ControlTemplate TargetType="Slider">
+<Grid Background="Transparent" Margin="1,0">
+<Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+<Track.DecreaseRepeatButton><RepeatButton Focusable="False" Background="{TemplateBinding Foreground}" Template="{StaticResource rail}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+<Track.Thumb><Thumb Width="10" Height="10"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#FAFAFA"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+<Track.IncreaseRepeatButton><RepeatButton Focusable="False" Background="#444448" Template="{StaticResource rail}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+</Track></Grid>
+<ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter></Style>
 </Window.Resources>
-<Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,10,0,0" Background="#08080A" CornerRadius="27" BorderThickness="1" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
+<Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0" Background="#050506" CornerRadius="0,0,22,22" BorderThickness="0" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
 <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="3" Opacity=".32"/></Border.Effect>
+<Grid>
+<Path Name="earLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-16,0,0,0" Fill="#050506" Data="M0,0 L16,0 16,16 Q16,0 0,0 Z"/>
+<Path Name="earRight" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,-16,0" Fill="#050506" Data="M0,0 L16,0 Q0,0 0,16 Z"/>
 <Grid ClipToBounds="True">
 <Grid Name="header" VerticalAlignment="Top" Height="40" Margin="16,0">
 <StackPanel Name="clockGroup" Orientation="Horizontal" VerticalAlignment="Center">
 <TextBlock Name="modeMark" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Visibility="Collapsed"/>
+<Border Name="mini" Width="25" Height="25" CornerRadius="6" Visibility="Collapsed" Margin="0,0,5,0"><Border.Background><ImageBrush x:Name="miniCover" Stretch="UniformToFill"/></Border.Background></Border>
 <Ellipse Name="dot" Width="8" Height="8" Fill="#6DF2BA"/>
 <TextBlock Name="clock" FontSize="15" FontWeight="SemiBold" Margin="9,0,0,0"/>
 </StackPanel>
-<StackPanel Name="wave" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+<StackPanel Name="wave" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28,0,0,0" IsHitTestVisible="False"/>
 <StackPanel Name="modeButtons" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
 <Button Name="moon" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0">&#xE708;</Button>
 <Button Name="gear" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0" ToolTip="Panel de Isla">&#xE713;</Button>
@@ -33,39 +53,71 @@
 <TextBlock Name="status" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="12"/>
 <TextBlock Name="device" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
 </DockPanel></Grid>
-<StackPanel Name="panel" Opacity="0" Width="314" VerticalAlignment="Top" Margin="0,43,0,0" Visibility="Collapsed">
-<Border Background="#19191D" CornerRadius="18" Padding="14,10">
-<Grid>
-<StackPanel><TextBlock Name="label" Text="CONCENTRACIÓN" Foreground="#BCB1FF" FontSize="10" FontWeight="SemiBold"/>
-<TextBlock Name="time" FontSize="26" FontWeight="SemiBold" Text="25:00"/></StackPanel>
-<StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-<Button Name="start" Background="#C5B8FF" Foreground="#141023" Width="88" FontWeight="SemiBold">Iniciar</Button>
-<Button Name="reset" FontFamily="Segoe MDL2 Assets" Margin="6,0,0,0" ToolTip="Reiniciar">&#xE72C;</Button>
-</StackPanel></Grid></Border>
-<Grid Name="track" Visibility="Collapsed" Margin="4,12,4,0" Height="44">
-<Border Width="44" HorizontalAlignment="Left" CornerRadius="8" Background="#28282E"><TextBlock FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center">♫</TextBlock></Border>
-<Border Width="44" HorizontalAlignment="Left" CornerRadius="8"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
-<StackPanel Margin="56,0,0,0" VerticalAlignment="Center">
-<TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="14"/>
-<TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#AAAAB5"/>
-</StackPanel></Grid>
-<DockPanel Name="timeline" Visibility="Collapsed" Margin="3,7,3,0" Height="24">
+<StackPanel Name="panel" Width="562" VerticalAlignment="Top" Margin="0,47,0,0" Visibility="Collapsed">
+<Grid Height="180">
+<Grid.ColumnDefinitions><ColumnDefinition Width="286"/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Grid.Column="1" Background="#29292D" Width="1" Margin="0,4,0,5"/>
+<StackPanel>
+<Grid Height="64">
+<Border Width="64" HorizontalAlignment="Left" CornerRadius="14" Background="#25252E">
+<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#BBB9CC">&#xE8D6;</TextBlock></Border>
+<Border Width="64" HorizontalAlignment="Left" CornerRadius="14"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
+<TextBlock Name="idle" Margin="77,0,0,0" VerticalAlignment="Center" Foreground="#B5B5C1" FontSize="14">Sin reproducción</TextBlock>
+<Grid Name="track" Visibility="Collapsed" Margin="77,0,0,0">
+<StackPanel VerticalAlignment="Center">
+<TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
+<TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#B9B9C2" Margin="0,2,0,0" FontSize="13"/>
+</StackPanel></Grid></Grid>
+<Grid Height="29" Margin="0,5,0,0">
+<DockPanel Name="timeline" Visibility="Collapsed">
 <TextBlock Name="elapsed" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <TextBlock Name="total" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Slider Name="seek" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Border>
-</DockPanel>
-<UniformGrid Rows="1" Margin="0,13,0,0" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="16">
-<Button Name="down" ToolTip="Bajar volumen">&#xE993;</Button>
-<Button Name="prev" ToolTip="Anterior">&#xE892;</Button>
-<Button Name="play" Width="48" Background="White" Foreground="Black" ToolTip="Reproducir o pausar">&#xE768;</Button>
-<Button Name="next" ToolTip="Siguiente">&#xE893;</Button>
-<Button Name="up" ToolTip="Subir volumen">&#xE995;</Button>
+</DockPanel></Grid>
+<UniformGrid Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
+<Button Name="players" Background="Transparent" ToolTip="Elegir reproductor"><Grid><TextBlock Name="source" Visibility="Collapsed"/><TextBlock FontSize="15" Foreground="#BEBEC7">&#xE8F1;</TextBlock></Grid></Button>
+<Button Name="prev" Background="Transparent" ToolTip="Anterior">&#xE892;</Button>
+<Button Name="play" Width="40" Height="40" Background="White" Foreground="Black" ToolTip="Reproducir o pausar">&#xE768;</Button>
+<Button Name="next" Background="Transparent" ToolTip="Siguiente">&#xE893;</Button>
+<Button Name="outputs" Background="Transparent" Foreground="#BEBEC7" FontSize="15" ToolTip="Salida de audio">&#xE7F5;</Button>
 </UniformGrid>
-<DockPanel Margin="5,10,5,0" Height="24">
-<TextBlock Text="Volumen" VerticalAlignment="Center" Foreground="#CCCCD2"/>
-<TextBlock Name="percent" Width="40" DockPanel.Dock="Right" TextAlignment="Right" VerticalAlignment="Center"/>
-<Slider Name="volume" Margin="8,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
+<DockPanel Margin="0,7,0,0" Height="31">
+<Button Name="down" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Bajar volumen">&#xE993;</Button>
+<Button Name="up" DockPanel.Dock="Right" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Subir volumen">&#xE995;</Button>
+<TextBlock Name="percent" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Foreground="#BCBCC6" Width="33" TextAlignment="Center"/>
+<Slider Name="volume" Margin="5,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
+</DockPanel></StackPanel>
+<Grid Grid.Column="2" Name="widgets" Background="Transparent">
+<Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
+<UniformGrid Rows="1">
+<Button Name="calendarTab" Width="78" Height="29" Content="Fecha"/>
+<Button Name="filesTab" Width="78" Height="29" Content="Bandeja"/>
+<Button Name="timerTab" Width="78" Height="29" Content="Enfoque"/>
+</UniformGrid>
+<StackPanel Name="calendarView" Grid.Row="1" Margin="4,12,4,0">
+<DockPanel>
+<Button Name="today" Width="40" Height="25" Background="#222229" DockPanel.Dock="Right" Content="Hoy"/>
+<Button Name="later" Width="28" Height="25" Background="Transparent" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE76C;"/>
+<Button Name="earlier" Width="28" Height="25" Background="Transparent" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE76B;"/>
+<TextBlock Name="month" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
 </DockPanel>
-<Grid Margin="0,10,0,0"><Button Name="players" Width="174" Height="31" HorizontalAlignment="Left" ToolTip="Elegir reproductor"><TextBlock Name="source" MaxWidth="146" TextTrimming="CharacterEllipsis" Text="Automático ▾"/></Button>
-<Button Name="outputs" Width="130" Height="31" HorizontalAlignment="Right" ToolTip="Cambiar la salida predeterminada de Windows">Salida de audio ▾</Button></Grid>
-</StackPanel></Grid></Border></Window>
+<UniformGrid Name="week" Rows="1" Height="55" Margin="0,10,0,7"/>
+<TextBlock Name="selectedDay" Foreground="#ADAEB9" FontSize="12" HorizontalAlignment="Center"/>
+</StackPanel>
+<Grid Name="filesView" Grid.Row="1" Margin="2,9,2,0" Visibility="Collapsed">
+<Border Background="#151519" CornerRadius="16" BorderBrush="#35353C" BorderThickness="1"/>
+<StackPanel Name="emptyShelf" VerticalAlignment="Center" HorizontalAlignment="Center">
+<TextBlock FontFamily="Segoe MDL2 Assets" FontSize="27" HorizontalAlignment="Center" Foreground="#B7A9FF">&#xE8B7;</TextBlock>
+<TextBlock FontWeight="SemiBold" Margin="0,8,0,3" HorizontalAlignment="Center">Suelta archivos aquí</TextBlock>
+<TextBlock Foreground="#A7A7B0" FontSize="11">Los originales quedan en su lugar</TextBlock>
+</StackPanel>
+<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="7"><StackPanel Name="shelf"/></ScrollViewer>
+</Grid>
+<StackPanel Name="timerView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+<TextBlock Name="label" Text="CONCENTRACIÓN" FontWeight="SemiBold" FontSize="10" HorizontalAlignment="Center"/>
+<TextBlock Name="time" Text="25:00" FontWeight="Light" FontSize="42" HorizontalAlignment="Center"/>
+<StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+<Button Name="start" Foreground="#141023" Width="102" Height="32" FontWeight="SemiBold">Iniciar</Button>
+<Button Name="reset" Width="34" Height="32" FontFamily="Segoe MDL2 Assets" Margin="6,0,0,0" ToolTip="Reiniciar">&#xE72C;</Button>
+</StackPanel></StackPanel>
+</Grid></Grid></StackPanel></Grid></Grid></Border></Window>

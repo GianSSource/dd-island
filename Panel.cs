@@ -101,7 +101,7 @@ partial class Isla {
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
-                Options("Posición","Position");Options("Tamaño","Scale");Options("Color","Color");break;
+                Options("Diseño","Shape");Options("Posición","Position");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen lateral",hudOption);break;
             case 2:
                 Switch((string)quietOption.Header,quietOption);
                 Switch("Modo lectura",readingOption);

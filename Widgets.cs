@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+partial class Isla {
+    bool docked=true, shelfMenu;
+    readonly List<string> shelfFiles=new List<string>();
+    readonly CultureInfo spanish=CultureInfo.GetCultureInfo("es-PE");
+    DateTime calendarDay=DateTime.Today, lastDate=DateTime.Today;
+    void Shape(int index) {
+        docked=index==0;
+        pill.Margin=new Thickness(0,docked?0:10,0,0);
+        Get<System.Windows.Shapes.Path>("earLeft").Visibility=Get<System.Windows.Shapes.Path>("earRight").Visibility=docked?Visibility.Visible:Visibility.Collapsed;
+        Corners();
+    }
+    void Corners() {
+        double radius=expanded?29:reading?17:21;
+        pill.CornerRadius=docked?new CornerRadius(0,0,radius,radius):new CornerRadius(radius);
+    }
+    void Widget(int index) {
+        string[] names={"calendar","files","timer"};
+        for(int i=0;i<names.Length;i++) {
+            var tab=Get<Button>(names[i]+"Tab");
+            tab.Background=index==i?Ink("#303037"):Brushes.Transparent;
+            tab.Foreground=index==i?Brushes.White:Ink("#A4A4AF");
+            tab.FontWeight=index==i?FontWeights.SemiBold:FontWeights.Normal;
+            var view=Get<FrameworkElement>(names[i]+"View");
+            view.Visibility=index==i?Visibility.Visible:Visibility.Collapsed;
+            if(index==i && SystemParameters.ClientAreaAnimation)
+                view.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,1,TimeSpan.FromMilliseconds(155)));
+        }
+    }
+    void DrawWeek(DateTime date) {
+        calendarDay=date;
+        var days=Get<System.Windows.Controls.Primitives.UniformGrid>("week");
+        days.Children.Clear();
+        var first=date.AddDays(-(((int)date.DayOfWeek+6)%7));
+        Get<TextBlock>("month").Text=spanish.TextInfo.ToTitleCase(date.ToString("MMMM yyyy",spanish));
+        Get<TextBlock>("selectedDay").Text=date.ToString("dddd, d 'de' MMMM",spanish);
+        for(int i=0;i<7;i++) {
+            var day=first.AddDays(i);
+            bool on=day==date;
+            var stack=new StackPanel();
+            stack.Children.Add(new TextBlock{Text=day.ToString("ddd",spanish).Substring(0,1).ToUpperInvariant(),FontSize=10,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,0,0,4)});
+            stack.Children.Add(new TextBlock{Text=day.Day.ToString(),FontSize=14,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center});
+            var b=new Button{Width=30,Height=51,Content=stack,Background=on?Ink("#C7BCFF"):Brushes.Transparent,Foreground=on?Ink("#1A1630"):day==DateTime.Today?Ink("#83EFC9"):Brushes.White};
+            b.Click+=delegate {DrawWeek(day);};
+            days.Children.Add(b);
+        }
+    }
+    void TestWidgets() {
+        Shape(1);
+        if(Get<System.Windows.Shapes.Path>("earLeft").Visibility!=Visibility.Collapsed) throw new Exception("Cápsula");
+        Shape(0);
+        DrawWeek(new DateTime(2027,1,1));
+        if(Get<System.Windows.Controls.Primitives.UniformGrid>("week").Children.Count!=7) throw new Exception("Calendario");
+        DrawWeek(DateTime.Today);
+        Widget(1);
+        shelfFiles.Add("Ejemplo.txt");DrawShelf();
+        if(Get<StackPanel>("shelf").Children.Count!=1) throw new Exception("Bandeja");
+        shelfFiles.Clear(); DrawShelf();
+        Widget(2);
+        if(Get<StackPanel>("timerView").Visibility!=Visibility.Visible) throw new Exception("Enfoque");
+        Widget(0);
+        DrawLevel(65);
+        if(Math.Abs(volumeFill.Height-107.9)>0.01 || volumeNumber.Text!="65") throw new Exception("Volumen lateral");
+    }
+    void InitWidgets() {
+        Get<Button>("calendarTab").Click+=delegate {Widget(0);};
+        Get<Button>("filesTab").Click+=delegate {Widget(1);};
+        Get<Button>("timerTab").Click+=delegate {Widget(2);};
+        Get<Button>("earlier").Click+=delegate {DrawWeek(calendarDay.AddDays(-7));};
+        Get<Button>("later").Click+=delegate {DrawWeek(calendarDay.AddDays(7));};
+        Get<Button>("today").Click+=delegate {DrawWeek(DateTime.Today);};
+        DrawWeek(DateTime.Today);Widget(0);
+        pill.AllowDrop=true;
+        pill.PreviewDragOver+=delegate(object sender,DragEventArgs e) {
+            if(!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+            e.Handled=true;e.Effects=e.AllowedEffects&DragDropEffects.Copy;
+            if(!expanded) Expand(true);
+            hoverTimer.Stop();
+            if(Get<Grid>("filesView").Visibility!=Visibility.Visible) Widget(1);
+        };
+        pill.Drop+=delegate(object sender,DragEventArgs e) {
+            var paths=e.Data.GetData(DataFormats.FileDrop) as string[];
+            if(paths==null) return;
+            e.Handled=true;e.Effects=DragDropEffects.Copy;
+            foreach(string path in paths) if(!shelfFiles.Contains(path)) shelfFiles.Add(path);
+            DrawShelf();
+        };
+        window.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e) {
+            if(!expanded && !reading && !concealed && pill.IsMouseOver && audio.Level>=0) {
+                audio.Level=Math.Max(0,Math.Min(100,audio.Level+Math.Sign(e.Delta)*2));
+                e.Handled=true;
+            }
+        };
+        SetupVolumeHud();
+    }
+    void DrawShelf() {
+        var shelf=Get<StackPanel>("shelf");
+        shelf.Children.Clear();
+        Get<StackPanel>("emptyShelf").Visibility=shelfFiles.Count==0?Visibility.Visible:Visibility.Collapsed;
+        Get<Button>("filesTab").Content=shelfFiles.Count==0?"Bandeja":"Bandeja · "+shelfFiles.Count;
+        foreach(string path in shelfFiles) {
+            var row=new DockPanel{Margin=new Thickness(0,1,0,2)};
+            var remove=new Button{Content="×",Width=25,Height=25,FontSize=16,ToolTip="Quitar de la bandeja"};
+            remove.Click+=delegate {shelfFiles.Remove(path);DrawShelf();};
+            DockPanel.SetDock(remove,Dock.Right);row.Children.Add(remove);
+            var label=new TextBlock{Text=Path.GetFileName(path),TextTrimming=TextTrimming.CharacterEllipsis,Width=154,FontSize=12};
+            var item=new Button{Content=label,Width=178,Height=32,ToolTip=path,Background=Ink("#25252C")};
+            var options=new ContextMenu();
+            var copy=new MenuItem{Header="Copiar archivo"};
+            var locate=new MenuItem{Header="Mostrar en el Explorador"};
+            var paste=new MenuItem{Header="Copiar ruta"};
+            Action<bool> put=delegate(bool asText) {
+                try {
+                    if(asText) Clipboard.SetText(path);
+                    else {
+                        var files=new System.Collections.Specialized.StringCollection();
+                        files.Add(path);Clipboard.SetFileDropList(files);
+                    }
+                } catch(Exception ex) {MessageBox.Show(ex.Message,"Isla");}
+            };
+            copy.Click+=delegate {put(false);};paste.Click+=delegate {put(true);};
+            locate.Click+=delegate {
+                if(File.Exists(path)||Directory.Exists(path)) System.Diagnostics.Process.Start("explorer.exe","/select,\""+path+"\"");
+                else MessageBox.Show("El archivo ya no está en esta ubicación.","Isla");
+            };
+            options.Items.Add(copy);options.Items.Add(paste);options.Items.Add(locate);
+            options.Opened+=delegate {shelfMenu=true;};
+            options.Closed+=delegate {shelfMenu=false;};
+            item.ContextMenu=options;
+            item.Click+=delegate {options.PlacementTarget=item;options.IsOpen=true;};
+            Point start=new Point();
+            item.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e){start=e.GetPosition(item);};
+            item.PreviewMouseMove+=delegate(object sender,MouseEventArgs e) {
+                if(e.LeftButton!=MouseButtonState.Pressed || !item.IsMouseCaptured || (e.GetPosition(item)-start).Length<6) return;
+                item.ReleaseMouseCapture();
+                DragDrop.DoDragDrop(item,new DataObject(DataFormats.FileDrop,new string[]{path}),DragDropEffects.Copy);
+            };
+            row.Children.Add(item);shelf.Children.Add(row);
+        }
+    }
+}
