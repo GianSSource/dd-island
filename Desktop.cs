@@ -108,8 +108,7 @@ partial class Isla {
             var session=Resolve();
             if(active!=session) CancelSeek();
             active=session;
-            Get<TextBlock>("source").Text=selected==null?(session==null?"Automático ▾":"Auto · "+SourceName(session)+" ▾"):SourceName(session)+" ▾";
-            Get<Button>("players").ToolTip=Get<TextBlock>("source").Text;
+            Get<Button>("outputs").ToolTip=session==null?"Opciones de audio":"Audio · "+SourceName(session);
             var playback=session==null?null:session.GetPlaybackInfo();
             playing=playback!=null && playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             if(Get<Button>("play").Tag as string!=(playing?"pause":"play")) {
@@ -127,7 +126,7 @@ partial class Isla {
             if(lastTrack!=id) CancelSeek();
             Timeline(session);
             if(lastTrack==id) return;
-            lastTrack=id;ResetLyrics();
+            lastTrack=id;ResetLyrics();progressWave.Reset();
             if(expanded) Reveal(Get<Grid>("track"),0,9);
             else if(!VerticalSide) MoveScale(Get<StackPanel>("wave"),new Point(.5,.5),1,.4,320);
             Get<TextBlock>("song").Text=info.Title;

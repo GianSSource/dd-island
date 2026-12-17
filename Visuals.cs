@@ -67,7 +67,7 @@ partial class Isla {
         IconButton("pin","pin");IconButton("gear","settings");IconButton("moon","moon");IconButton("book","book-open");
         IconButton("sideBook","book-open");IconButton("sideMoon","moon");IconButton("sideOpen","music");
         IconButton("prev","skip-back");IconButton("next","skip-forward");IconButton("outputs","headphones");
-        IconButton("sidePrev","skip-back");IconButton("sideNext","skip-forward");IconButton("up","volume-2");IconButton("down","volume-1");
+        IconButton("sidePrev","skip-back");IconButton("sideNext","skip-forward");
         IconButton("play","play");IconButton("sidePlay","play");
         volume.AutoToolTipPlacement=AutoToolTipPlacement.TopLeft;
     }

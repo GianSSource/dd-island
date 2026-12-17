@@ -84,7 +84,14 @@ class OutputAudio {
         get {float v=0;try {if(volume!=null) volume.Get(out v);else return -1;} catch(COMException){volume=null;return -1;}return v*100;}
         set {try {if(volume!=null) volume.Set((float)(value/100),IntPtr.Zero);} catch(COMException){volume=null;}}
     }
-    public void Populate(ContextMenu menu) {
+    public bool Muted {
+        get {
+            bool muted=false;
+            try {if(volume!=null) volume.GetMute(out muted);} catch(COMException){volume=null;}
+            return muted;
+        }
+    }
+    public void Populate(ItemsControl menu) {
         Connect();
         Collection list; devices.List(0,1,out list);
         uint count; list.Count(out count);

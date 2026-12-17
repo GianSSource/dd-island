@@ -53,17 +53,18 @@ partial class Isla {
         string id=s.SourceAppUserModelId;
         return id.Split('!')[0].Split('_')[0];
     }
-    void ListPlayers() {
-        popup.Items.Clear();
+    void ListPlayers(ItemsControl list=null) {
+        if(list==null) list=popup;
+        list.Items.Clear();
         var automatic=new MenuItem{Header="Automático",IsChecked=selected==null};
         automatic.Click+=delegate {SelectPlayer(null);};
-        popup.Items.Add(automatic);
+        list.Items.Add(automatic);
         if(manager==null) return;
         foreach(var entry in manager.GetSessions()) {
             Session session=entry;
             var item=new MenuItem{Header=SourceName(session),IsChecked=session==selected};
             item.Click+=delegate {SelectPlayer(session);};
-            popup.Items.Add(item);
+            list.Items.Add(item);
             LabelSession(session,item);
         }
     }
@@ -174,7 +175,7 @@ partial class Isla {
             if(!seek.IsEnabled || length<=0) {stampTip.IsOpen=false;return;}
             double x=Clamp(e.GetPosition(seekArea).X,0,seekArea.ActualWidth);
             stampTip.HorizontalOffset=x-24;
-            stampTip.Content=Stamp(length*Clamp((x-5)/Math.Max(1,seekArea.ActualWidth-10),0,1));
+            stampTip.Content=Stamp(length*Clamp((x-6)/Math.Max(1,seekArea.ActualWidth-12),0,1));
             stampTip.IsOpen=true;
         };
         seekArea.MouseLeave+=delegate {stampTip.IsOpen=false;};
@@ -214,13 +215,22 @@ partial class Isla {
             if(!syncing) audio.Level=volume.Value;
             Get<TextBlock>("percent").Text=Math.Round(volume.Value)+"%";
         };
-        Get<Button>("players").Click+=delegate {
-            try {ListPlayers();} catch(Exception) {selected=null;}
-            popup.PlacementTarget=Get<Button>("players");popup.IsOpen=true;
+        Get<DockPanel>("soundRow").MouseWheel+=delegate(object sender,System.Windows.Input.MouseWheelEventArgs e) {
+            if(volume.IsEnabled) volume.Value=Clamp(volume.Value+Math.Sign(e.Delta)*2,0,100);
+            e.Handled=true;
         };
         Get<Button>("outputs").Click+=delegate {
             popup.Items.Clear();
-            try {audio.Populate(popup);} catch(Exception) {}
+            var players=new MenuItem{Header="Reproductor"};
+            var devices=new MenuItem{Header="Salida de audio"};
+            try {ListPlayers(players);} catch(Exception) {players.IsEnabled=false;}
+            try {audio.Populate(devices);} catch(Exception) {}
+            devices.IsEnabled=devices.Items.Count>0;
+            popup.Items.Add(players);
+            popup.Items.Add(devices);
+            var mixer=new MenuItem{Header="Mezclador de volumen…"};
+            mixer.Click+=delegate {System.Diagnostics.Process.Start("ms-settings:apps-volume");};
+            popup.Items.Add(mixer);
             var settingsItem=new MenuItem{Header="Ajustes de sonido…"};
             settingsItem.Click+=delegate {System.Diagnostics.Process.Start("ms-settings:sound");};
             popup.Items.Add(settingsItem);
@@ -251,10 +261,18 @@ partial class Isla {
             }
             if(frame%3==0) CheckVolumeHud();
             if(!expanded) return;
-            UpdateMeter(level);
+            if(hasTrack && playing && Animate && !dragging && !keyboardSeek) progressWave.Sample(level);
             if(hasTrack) Progress();
             if(frame%4==0 && !volume.IsMouseCaptureWithin) {
                 double v=audio.Level; syncing=true;
+                var mute=Get<Button>("mute");
+                bool muted=audio.Muted;
+                mute.Content=muted?"\uE74F":v<34?"\uE993":v<67?"\uE994":"\uE995";
+                if(!Equals(mute.Tag,muted)) {
+                    mute.Tag=muted;
+                    mute.ToolTip=muted?"Activar sonido":"Silenciar";
+                    System.Windows.Automation.AutomationProperties.SetName(mute,mute.ToolTip.ToString());
+                }
                 volume.IsEnabled=v>=0; volume.Value=Math.Max(0,v);syncing=false;
                 Get<TextBlock>("percent").Text=v<0?"—":Math.Round(v)+"%";
             }

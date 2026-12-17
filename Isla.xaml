@@ -101,12 +101,11 @@
 <StackPanel>
 <Grid Name="mediaRow" Height="64" Background="Transparent" ToolTip="Desliza para cambiar de reproductor">
 <Border Name="albumTint" Margin="-9,-6,-6,-4" CornerRadius="16"/>
-<StackPanel Name="meterBars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
 <Border Width="64" HorizontalAlignment="Left" CornerRadius="14" Background="#25252E">
 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#BBB9CC">&#xE8D6;</TextBlock></Border>
 <Border Name="albumArt" Width="64" HorizontalAlignment="Left" CornerRadius="14"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
 <TextBlock Name="idle" Margin="77,0,0,0" VerticalAlignment="Center" Foreground="#B5B5C1" FontSize="14">Sin reproducción</TextBlock>
-<Grid Name="track" Visibility="Collapsed" Margin="77,0,42,0">
+<Grid Name="track" Visibility="Collapsed" Margin="77,0,0,0">
 <StackPanel VerticalAlignment="Center">
 <TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
 <TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#B9B9C2" Margin="0,2,0,0" FontSize="13"/>
@@ -115,20 +114,18 @@
 <DockPanel Name="timeline" Visibility="Collapsed">
 <TextBlock Name="elapsed" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <TextBlock Name="total" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
-<Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Slider Name="seek" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Border>
+<Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Grid Name="waveHost"><Slider Name="seek" Opacity="0" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Grid></Border>
 </DockPanel></Grid>
-<UniformGrid Name="transport" Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
-<Button Name="players" Background="Transparent" ToolTip="Elegir reproductor"><Grid><TextBlock Name="source" Visibility="Collapsed"/><TextBlock FontSize="15" Foreground="#BEBEC7">&#xE8F1;</TextBlock></Grid></Button>
+<UniformGrid Name="transport" Width="192" HorizontalAlignment="Center" Rows="1" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="17">
 <Button Name="prev" Background="Transparent" ToolTip="Anterior">&#xE892;</Button>
 <Button Name="play" Width="40" Height="40" Background="White" Foreground="Black" ToolTip="Reproducir o pausar">&#xE768;</Button>
 <Button Name="next" Background="Transparent" ToolTip="Siguiente">&#xE893;</Button>
-<Button Name="outputs" Background="Transparent" Foreground="#BEBEC7" FontSize="15" ToolTip="Salida de audio">&#xE7F5;</Button>
 </UniformGrid>
 <DockPanel Name="soundRow" Margin="0,7,0,0" Height="31">
-<Button Name="down" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Bajar volumen">&#xE993;</Button>
-<Button Name="up" DockPanel.Dock="Right" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Subir volumen">&#xE995;</Button>
+<Button Name="mute" Width="28" Height="28" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Silenciar" AutomationProperties.Name="Silenciar">&#xE995;</Button>
+<Button Name="outputs" DockPanel.Dock="Right" Width="32" Height="28" Background="Transparent" Foreground="#C6C6CF" ToolTip="Opciones de audio">&#xE7F5;</Button>
 <TextBlock Name="percent" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Foreground="#BCBCC6" Width="33" TextAlignment="Center"/>
-<Slider Name="volume" Margin="5,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
+<Slider Name="volume" AutomationProperties.Name="Volumen del sistema" Margin="5,0" Maximum="100" IsMoveToPointEnabled="True" VerticalAlignment="Center"/>
 </DockPanel></StackPanel>
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>

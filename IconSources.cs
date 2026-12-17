@@ -132,8 +132,12 @@ partial class Isla {
             var changes=await System.Threading.Tasks.Task.Run(delegate {
                 var changed=new List<Tuple<string,int>>();
                 var live=new HashSet<int>();
-                foreach(var name in messengers) foreach(var p in Process.GetProcessesByName(name)) {
+                foreach(var p in Process.GetProcesses()) {
                     using(p) try {
+                        string processName=p.ProcessName;
+                        int index=Array.FindIndex(messengers,n=>String.Equals(n,processName,StringComparison.OrdinalIgnoreCase));
+                        if(index<0) continue;
+                        string name=messengers[index];
                         if(p.MainWindowHandle==IntPtr.Zero) continue;
                         live.Add(p.Id);
                         int old,now=Unread(p.MainWindowTitle);

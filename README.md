@@ -1,4 +1,12 @@
-# Isla 2.3.1 — Rendimiento
+# Isla 2.3.2 — Reproductor
+
+La barra muestra el nivel reciente de la salida de Windows mientras se reproduce música. El color indica el progreso de la pista. Pulsa o arrastra para buscar una posición en reproductores compatibles. También puedes usar las flechas con la barra enfocada.
+
+Pulsa el altavoz para silenciar o reactivar el sonido del sistema. La rueda sobre la fila de volumen cambia el nivel en pasos de dos puntos. Los auriculares abren la selección de reproductor y salida, el mezclador y los ajustes de Windows.
+
+El contador de mensajes consulta la lista de procesos una vez por ciclo para todas las aplicaciones compatibles.
+
+## Rendimiento
 
 Con la isla compacta y en silencio, el medidor pasa de 65 a 195 ms entre muestras tras aproximadamente un segundo. Recupera la frecuencia habitual al detectar sonido o al expandir la isla. Sin temporizador activo, el panel de hora y batería se actualiza cada cinco segundos y al cambiar el minuto.
 

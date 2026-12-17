@@ -93,7 +93,7 @@ partial class Isla {
         window.Deactivated += delegate { if(!FixedOpen && expanded && !popup.IsOpen && !shelfMenu) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
         Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
-        Media("down",174); Media("up",175); SetupPlayer(); InitWidgets(); InitPlacement();SetupVisuals();
+        Media("mute",173); SetupPlayer(); InitWidgets(); InitPlacement();SetupVisuals();
         Update();
     }
     int Run(bool test) {

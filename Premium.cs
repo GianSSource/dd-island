@@ -89,17 +89,41 @@ partial class Isla {
             var c=brush.Color;
             bg.Background=new LinearGradientBrush(Color.FromArgb(85,c.R,c.G,c.B),Color.FromArgb(12,c.R,c.G,c.B),15);
         }
-        foreach(Border bar in Get<StackPanel>("meterBars").Children) bar.Background=accent;
+        progressWave.InvalidateVisual();
     }
-    void UpdateMeter(double peak) {
-        var meter=Get<StackPanel>("meterBars");
-        if(!hasTrack || !Animate) return;
-        var bars=meter.Children;
-        for(int i=bars.Count-1;i>0;i--) ((Border)bars[i]).Height=((Border)bars[i-1]).Height;
-        ((Border)bars[0]).Height=3+31*Math.Sqrt(Clamp(peak,0,1));
+    readonly ProgressWave progressWave=new ProgressWave();
+    sealed class ProgressWave : FrameworkElement {
+        readonly double[] peaks=new double[48];
+        int next;
+        public Slider slider;
+        public void Reset() {
+            Array.Clear(peaks,0,peaks.Length);
+            next=0;
+            InvalidateVisual();
+        }
+        public void Sample(double peak) {
+            peaks[next]=Math.Sqrt(Clamp(peak,0,1));
+            next=(next+1)%peaks.Length;
+            InvalidateVisual();
+        }
+        protected override void OnRender(DrawingContext dc) {
+            if(ActualWidth<=12 || slider==null) return;
+            double width=ActualWidth-12,mid=ActualHeight/2;
+            double cursor=6+width*slider.Value/slider.Maximum;
+            double step=width/peaks.Length;
+            for(int i=0;i<peaks.Length;i++) {
+                double x=6+(i+.5)*step;
+                double h=4+17*peaks[(next+i)%peaks.Length];
+                dc.DrawRoundedRectangle(x<=cursor?slider.Foreground:Brushes.DimGray,null,
+                    new Rect(x-step*.32,mid-h/2,step*.64,h),1.5,1.5);
+            }
+            if(slider.IsEnabled) {
+                double w=slider.IsKeyboardFocused?4:3;
+                dc.DrawRoundedRectangle(Brushes.White,null,new Rect(cursor-w/2,mid-11,w,22),2,2);
+            }
+        }
     }
     void SideMusic() {
-        Get<StackPanel>("meterBars").Visibility=hasTrack && Animate?Visibility.Visible:Visibility.Collapsed;
         Get<StackPanel>("sideMusic").Visibility=hasTrack?Visibility.Visible:Visibility.Collapsed;
         foreach(string key in new[]{"sideMoon","sideBook"}) Get<Button>(key).Visibility=hasTrack?Visibility.Collapsed:Visibility.Visible;
         Get<Button>("sideOpen").Height=hasTrack?30:44;
@@ -107,6 +131,20 @@ partial class Isla {
     void TestPremium() {
         double max=seek.Maximum,old=seek.Value;
         seek.Maximum=100;
+        double previousLength=length;
+        bool previousOpen=expanded,previousTrack=hasTrack;
+        Track(true);Expand(true);
+        length=100;dragging=true;
+        for(int i=0;i<48;i++) progressWave.Sample((i%8)/8.0);
+        foreach(double percent in new[]{0.0,75,25,100}) {
+            window.UpdateLayout();
+            if(progressWave.ActualWidth<100 || Math.Abs(progressWave.ActualWidth-seek.ActualWidth)>1)
+                throw new Exception("Ancho de la onda");
+            PreviewPosition(new Point(6+(progressWave.ActualWidth-12)*percent/100,10));
+            if(Math.Abs(seek.Value-percent)>1) throw new Exception("Posición de la onda "+seek.Value+" / "+percent);
+        }
+        progressWave.Reset();dragging=false;length=previousLength;
+        Track(previousTrack);Expand(previousOpen);
         Widget(3);
         ParseLyrics("[00:01.20][00:06.300]Uno\n[00:04]Dos");
         seek.Value=4;SyncLyrics();
@@ -118,8 +156,12 @@ partial class Isla {
         ResetLyrics();Widget(0);seek.Maximum=max;seek.Value=old;
     }
     void SetupPremium() {
-        var bars=Get<StackPanel>("meterBars");
-        for(int i=0;i<8;i++) bars.Children.Add(new Border{Width=2,Height=3,CornerRadius=new CornerRadius(1),Margin=new Thickness(1,0,1,0),VerticalAlignment=VerticalAlignment.Center});
+        progressWave.slider=seek;
+        progressWave.IsHitTestVisible=false;
+        Get<Grid>("waveHost").Children.Add(progressWave);
+        seek.ValueChanged+=delegate {progressWave.InvalidateVisual();};
+        seek.IsEnabledChanged+=delegate {progressWave.InvalidateVisual();};
+        seek.IsKeyboardFocusedChanged+=delegate {progressWave.InvalidateVisual();};
         SideMusic();ResetLyrics();
         Get<Button>("sidePrev").Click+=delegate {Command(177);};
         Get<Button>("sidePlay").Click+=delegate {Command(179);};
