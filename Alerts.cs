@@ -21,8 +21,9 @@ partial class Isla {
         Corners();
         if(placement==3) Position();
         ArrangeMinis();
-        double width=expanded?606:reading?126:dismiss.IsEnabled?312:hasTrack?228:192;
-        double height=expanded?242:reading?34:42;
+        double width=VerticalSide?48:expanded?606:reading?126:dismiss.IsEnabled?312:hasTrack?228:192;
+        double height=VerticalSide?242:expanded?242:reading?34:42;
+        if(VerticalSide) duration=TimeSpan.Zero;
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(width,duration){EasingFunction=ease});
         pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(height,duration){EasingFunction=ease});
     }

@@ -31,7 +31,12 @@
 <Path Name="earLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-16,0,0,0" Fill="#050506" Data="M0,0 L16,0 16,16 Q16,0 0,0 Z"/>
 <Path Name="earRight" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,-16,0" Fill="#050506" Data="M0,0 L16,0 Q0,0 0,16 Z"/>
 <Border Name="rim" IsHitTestVisible="False"/>
-<Grid ClipToBounds="True">
+<StackPanel Name="sideTools" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+<Button Name="sideMoon" Background="Transparent" Foreground="#9384FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="No molestar">&#xE708;</Button>
+<Button Name="sideOpen" Background="Transparent" Foreground="#E180FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="Abrir isla">&#xE8D6;</Button>
+<Button Name="sideBook" Background="Transparent" Foreground="#60DBEF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="Modo lectura">&#xE736;</Button>
+</StackPanel>
+<Grid Name="horizontalContent" ClipToBounds="True">
 <Grid Name="header" VerticalAlignment="Top" Height="40" Margin="16,0">
 <StackPanel Name="clockGroup" Orientation="Horizontal" VerticalAlignment="Center">
 <TextBlock Name="modeMark" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Visibility="Collapsed"/>

@@ -35,13 +35,13 @@ partial class Isla {
     Bounds Footprint(Bounds host) {
         // Use the resting size, not the temporary hover or notification animation.
         double scale=(host.right-host.left)/660.0;
-        int half=(int)Math.Ceiling((FixedOpen?606:reading?126:hasTrack?228:192)*scale/2);
+        int half=(int)Math.Ceiling((FixedOpen?606:Side?48:reading?126:hasTrack?228:192)*scale/2);
         int center=host.left+(host.right-host.left)/2;
-        int inset=(int)Math.Round(SideInset*scale);
-        if(placement==1) center=host.left+inset+half;
-        if(placement==2) center=host.right-inset-half;
-        int top=host.top+(int)Math.Round((docked || Side?0:10)*scale);
-        return new Bounds{left=center-half,right=center+half,top=top,bottom=top+(int)Math.Ceiling((FixedOpen?242:reading?34:42)*scale)};
+
+        if(placement==1) center=host.left+half;
+        if(placement==2) center=host.right-half;
+        int top=host.top+(int)Math.Round(TopInset*scale);
+        return new Bounds{left=center-half,right=center+half,top=top,bottom=top+(int)Math.Ceiling((FixedOpen || Side?242:reading?34:42)*scale)};
     }
     bool ExternalBounds(IntPtr own,out Bounds rect,out bool fullscreen) {
         rect=new Bounds();fullscreen=false;
@@ -120,7 +120,7 @@ partial class Isla {
     }
     void TestVisibility() {
         var host=new Bounds{left=0,top=0,right=660,bottom=293};
-        var other=new Bounds{left=40,top=100,right=620,bottom=600};
+        var other=new Bounds{left=60,top=100,right=600,bottom=600};
         var now=DateTime.UtcNow;
         bool saveSmart=smartHide,saveFull=autoHide;
         smartHide=autoHide=true;
