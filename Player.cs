@@ -12,6 +12,7 @@ partial class Isla {
     ContextMenu popup=new ContextMenu();
     Session selected,active;
     Slider seek,volume;
+    Border seekArea;
     bool syncing,playing;
     Brush theme,accent;
     double position,length,rate;
@@ -21,7 +22,7 @@ partial class Isla {
     bool InControl(object source) {
         var node=source as DependencyObject;
         while(node!=null && node!=pill) {
-            if(node is Slider || node is Button) return true;
+            if(node==seekArea || node is Slider || node is Button) return true;
             if(!(node is Visual)) break;
             node=VisualTreeHelper.GetParent(node);
         }
@@ -103,7 +104,7 @@ partial class Isla {
         seekVersion++;
         dragging=keyboardSeek=false;
         holdUntil=noticeUntil=DateTime.MinValue;
-        if(seek.IsMouseCaptured) seek.ReleaseMouseCapture();
+        if(seekArea.IsMouseCaptured) seekArea.ReleaseMouseCapture();
     }
     void Timeline(Session s) {
         if(dragging || keyboardSeek) return;
@@ -122,7 +123,7 @@ partial class Isla {
         sampled=t.LastUpdatedTime.UtcDateTime;
         if(sampled.Year<2000) sampled=DateTime.UtcNow;
         seek.IsEnabled=length>0 && info.Controls.IsPlaybackPositionEnabled;
-        seek.ToolTip=seek.IsEnabled?"Haz clic o arrastra para cambiar de posición":"El reproductor no permite cambiar de posición";
+        seekArea.ToolTip=seek.IsEnabled?"Haz clic o arrastra para cambiar de posición":"El reproductor no permite cambiar de posición";
         ToolTipService.SetShowOnDisabled(seek,true);
         seek.Maximum=Math.Max(1,length);
         Progress();
@@ -160,25 +161,27 @@ partial class Isla {
         }
     }
     void SetupPlayer() {
+        seekArea=Get<Border>("seekArea");
         seek=Get<Slider>("seek");volume=Get<Slider>("volume");
-        seek.PreviewMouseLeftButtonDown+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
+        seekArea.PreviewMouseLeftButtonDown+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
             e.Handled=true;
+            if(!seek.IsEnabled) return;
             seek.Focus();
-            dragging=seek.CaptureMouse();
+            dragging=seekArea.CaptureMouse();
             if(dragging) PreviewPosition(e.GetPosition(seek));
         };
-        seek.PreviewMouseMove+=delegate(object sender,System.Windows.Input.MouseEventArgs e) {
+        seekArea.PreviewMouseMove+=delegate(object sender,System.Windows.Input.MouseEventArgs e) {
             if(dragging) {e.Handled=true; PreviewPosition(e.GetPosition(seek));}
         };
-        seek.PreviewMouseLeftButtonUp+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
+        seekArea.PreviewMouseLeftButtonUp+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
             if(!dragging) return;
             e.Handled=true;
             PreviewPosition(e.GetPosition(seek));
             dragging=false;
-            seek.ReleaseMouseCapture();
+            seekArea.ReleaseMouseCapture();
             Seek();
         };
-        seek.LostMouseCapture+=delegate {dragging=false;};
+        seekArea.LostMouseCapture+=delegate {dragging=false;};
         seek.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
             switch(e.Key) {
                 case System.Windows.Input.Key.Left: case System.Windows.Input.Key.Right:

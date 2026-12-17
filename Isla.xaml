@@ -39,7 +39,7 @@
 <DockPanel Name="timeline" Visibility="Collapsed" Margin="3,7,3,0" Height="24">
 <TextBlock Name="elapsed" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
 <TextBlock Name="total" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="10" Foreground="#CCCCD2"/>
-<Slider Name="seek" Margin="6,0" VerticalAlignment="Center" IsMoveToPointEnabled="True"/>
+<Border Name="seekArea" Background="Transparent" Margin="6,0" Cursor="Hand"><Slider Name="seek" VerticalAlignment="Center" IsHitTestVisible="False" AutomationProperties.Name="Posición de reproducción"/></Border>
 </DockPanel>
 <UniformGrid Rows="1" Margin="0,13,0,0" TextElement.FontFamily="Segoe MDL2 Assets" TextElement.FontSize="16">
 <Button Name="down" ToolTip="Bajar volumen">&#xE993;</Button>
