@@ -1,15 +1,19 @@
-# Isla Lab 0.3 · Reproductor experimental para Windows x64
+# Isla Lab 0.4 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Haz clic derecho para salir.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura de la versión 0.4 muestra los ajustes de la primera instancia.
 
-- Pulsa el reloj o los anillos para expandir y pulsa la cabecera para contraer. Arrastra esas mismas zonas para mover la isla entre monitores. Se guarda la posición en `%LOCALAPPDATA%\DDIslandLab\position.txt`. La prueba de consumo ignora la posición guardada y no escribe en ese archivo.
+- Pulsa la portada, el reloj o los anillos para expandir. Pulsa la cabecera para contraer. Al reproducir, la vista compacta muestra portada, ondas y controles multimedia.
+- Arrastra desde esas zonas para mover la isla. Suéltala a 14 píxeles o menos de un borde lateral o superior del área de trabajo para acoplarla. En los laterales, arrastra desde la portada o las ondas. También puedes elegir Libre, Arriba, Izq. o Der. en Ajustes.
+- **Fijar abierta** mantiene la isla expandida y suspende la ocultación inteligente. Desfija con la chincheta de la cabecera o desde Ajustes. La ocultación inteligente es opcional y actúa cuando la ventana activa tapa la isla. Acerca el puntero a su ubicación para recuperarla.
+- **Iniciar con Windows** está desactivado inicialmente. Si lo activas, se registra la ruta del ejecutable actual como DDIslandRustLab en la clave Run del usuario. Desactívalo antes de mover o borrar el archivo. La preferencia de inicio es independiente de la versión estable.
+- La posición y preferencias de visibilidad se guardan en `%LOCALAPPDATA%\DDIslandLab`. En modo --bench se ignoran esos archivos, no se modifican las preferencias de inicio y se permite una instancia de prueba independiente.
 - Usa el último icono del reproductor para alternar entre Rendimiento y Reproductores. Puedes seleccionar una sesión o dejar que Windows la elija automáticamente. La lista se actualiza al abrirla y muestra dos sesiones por página. Si desaparece la sesión seleccionada, se recupera el modo automático. Mezclador y Salida de audio abren la configuración de Windows.
 - La sesión actual se consulta cada 1,5 segundos. La isla muestra título, artista y portada JPEG o PNG cuando están disponibles. Los botones anterior, reproducir o pausar y siguiente usan la sesión elegida. Solo el modo automático admite las teclas multimedia globales como alternativa.
 - Arrastra la onda para cambiar de posición en reproductores compatibles. El cursor indica el tiempo de la pista y las barras reflejan el nivel reciente de la salida de audio del sistema. Pulsa la duración para alternar con el tiempo restante.
 - Pasa el puntero sobre el altavoz para desplegar el volumen. Pulsa el altavoz para silenciar, arrastra la barra o usa la rueda en la vista ampliada.
 - CPU y RAM se actualizan cada tres segundos. El panel ampliado añade la GPU y muestra hasta 20 muestras de cada métrica. El historial empieza al expandir y se descarta al contraer. La GPU muestra la ocupación del motor con mayor uso, agrupando los procesos del mismo motor. Una raya indica que aún no hay datos o que Windows no ofrece el contador.
 
-El prototipo usa Win32, GDI, WinRT, PDH y Core Audio. No instala servicios ni reemplaza la versión estable. Todavía faltan los perfiles, otros widgets y la ocultación inteligente.
+El prototipo usa Win32, GDI, WinRT, PDH y Core Audio. No instala servicios ni reemplaza la versión estable. Todavía faltan los perfiles y otros widgets de la versión estable.
 
 ## Compilación y pruebas
 
@@ -21,7 +25,7 @@ cargo build --release --locked
 .\target\release\isla-lab.exe --expanded
 ~~~
 
-Para probar el renderizado sin metadatos y con una pista ficticia, establece ISLA_LAB_PREVIEW en la ruta de un PNG de prueba antes de ejecutar cargo test. Se sobrescribirá ese archivo. Si también defines ISLA_MENU_PREVIEW, se renderiza el selector de sesiones. ISLA_GPU_TEST habilita las comprobaciones locales de contadores y sesiones de Windows sin cambiar el audio.
+Para probar el renderizado sin metadatos y con una pista ficticia, establece ISLA_LAB_PREVIEW en la ruta de un PNG de prueba antes de ejecutar cargo test. Se sobrescribirá ese archivo. Si también defines ISLA_MENU_PREVIEW, se renderiza el selector de sesiones. ISLA_VIEW admite compact, side y settings para mostrar distintas vistas. ISLA_GPU_TEST habilita las comprobaciones locales de contadores y sesiones de Windows sin cambiar el audio.
 
 ## Comparación local
 

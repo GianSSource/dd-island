@@ -5,6 +5,8 @@ mod media;
 mod menu;
 use media::Action;
 mod placement;
+mod settings;
+use placement::Dock;
 use std::{
     cell::{Cell, RefCell},
     mem::{size_of, zeroed},
@@ -23,6 +25,9 @@ use windows_sys::{
     },
 };
 
+const REVEAL: u32 = WM_APP + 4;
+const SIDE_W: i32 = 58;
+const SIDE_H: i32 = 266;
 const WIDTH: i32 = 348;
 const HEIGHT: i32 = 60;
 #[derive(Copy, Clone, Default)]
@@ -226,6 +231,7 @@ impl Drop for Surface {
     }
 }
 struct App {
+    settings: settings::Settings,
     surface: Option<Surface>,
     menu: menu::AudioMenu,
     placement: placement::Placement,
@@ -247,6 +253,7 @@ struct App {
 impl App {
     fn new() -> Self {
         Self {
+            settings: settings::Settings::new(),
             surface: None,
             menu: Default::default(),
             placement: placement::Placement::new(),
@@ -268,6 +275,7 @@ impl App {
     }
     fn flip(&mut self) {
         self.menu.visible = false;
+        self.settings.visible = false;
         self.open = !self.open;
         self.monitor.enable(self.open);
         self.dashboard = Default::default();
@@ -291,7 +299,7 @@ impl App {
             self.drag = None;
             self.paused_until = None;
         }
-        if self.open && self.track.playing {
+        if self.track.playing && !self.placement.hidden {
             let peak = self.sound.as_ref().map_or(0., |s| s.peak().sqrt());
             self.waves.rotate_left(1);
             self.waves[49] = 0.34 * self.waves[48] + 0.66 * peak;
@@ -299,8 +307,17 @@ impl App {
     }
     unsafe fn paint(&mut self, hwnd: HWND) {
         let a = self.anim * self.anim * (3. - 2. * self.anim);
-        let width = WIDTH + ((FULL - WIDTH) as f32 * a) as i32;
-        let height = HEIGHT + ((TALL - HEIGHT) as f32 * a) as i32;
+        if self.placement.hidden {
+            return;
+        }
+        let side = self.placement.dock.side();
+        let (cw, ch) = if side {
+            (SIDE_W, SIDE_H)
+        } else {
+            (WIDTH, HEIGHT)
+        };
+        let width = cw + ((FULL - cw) as f32 * a) as i32;
+        let height = ch + ((TALL - ch) as f32 * a) as i32;
         let screen = GetDC(null_mut());
         if self
             .surface
@@ -325,12 +342,37 @@ impl App {
         let stats = SAMPLE.get();
         let t = &self.track;
         let play = if t.playing { 0xe769 } else { 0xe768 };
-        if a < 0.5 {
+        let accent = if t.accent == 0 { PALE } else { t.accent };
+        let has_media = !t.title.is_empty();
+        if a < 0.5 && side {
+            SetViewportOrgEx(dc, 0, (height - TALL) / 2, null_mut());
+            let mid = width / 2;
+            if t.cover.is_none() {
+                icon(dc, mid, 33, 21, 0xe8d6);
+            }
+            for (y, i) in [(75, 0xe892), (114, play), (153, 0xe893)] {
+                icon(dc, mid, y, if y == 114 { 22 } else { 16 }, i);
+            }
+            if has_media {
+                wave(dc, mid - 15, 192, &self.waves, accent);
+            } else {
+                label(dc, mid, 184, 12, 0xffffff, &time);
+            }
+        } else if a < 0.5 {
             SetViewportOrgEx(dc, (width - WIDTH) / 2, (height - HEIGHT) / 2, null_mut());
-            label(dc, 47, 9, 21, 0xffffff, &time);
-            label(dc, 47, 35, 10, PALE, "ISLA LAB");
-            ring(dc, 112, "CPU", stats.cpu, PALE);
-            ring(dc, 168, "RAM", stats.ram, 0xffaeba);
+            if has_media {
+                if t.cover.is_none() {
+                    icon(dc, 34, 30, 21, 0xe8d6);
+                }
+                text(dc, 62, 10, 107, 15, 0xffffff, &t.title);
+                text(dc, 62, 30, 107, 12, 0xc6baba, &t.artist);
+                wave(dc, 171, 30, &self.waves, accent);
+            } else {
+                label(dc, 47, 9, 21, 0xffffff, &time);
+                label(dc, 47, 35, 10, PALE, "ISLA LAB");
+                ring(dc, 112, "CPU", stats.cpu, PALE);
+                ring(dc, 168, "RAM", stats.ram, 0xffaeba);
+            }
             for (x, i) in [(223, 0xe892), (265, play), (307, 0xe893)] {
                 icon(dc, x, 30, 18, i);
             }
@@ -338,9 +380,20 @@ impl App {
             SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
             label(dc, 46, 10, 14, 0xececec, &time);
             icon(dc, 295, 19, 13, 0xe70e);
-            label(dc, 520, 12, 11, PALE, "ISLA LAB   0.3");
+            icon(
+                dc,
+                508,
+                19,
+                14,
+                if self.placement.pinned {
+                    0xe77a
+                } else {
+                    0xe718
+                },
+            );
+            icon(dc, 551, 19, 16, 0xe713);
             bar(dc, 326, 46, 1, 155, 0x302d2d);
-            let accent = if t.accent == 0 { PALE } else { t.accent };
+
             icon(dc, 59, 80, 30, 0xe8d6);
             text(
                 dc,
@@ -404,7 +457,9 @@ impl App {
             ] {
                 icon(dc, x, 188, if x == 162 { 27 } else { 18 }, i);
             }
-            if self.menu.visible {
+            if self.settings.visible {
+                self.settings.draw(dc, &self.placement);
+            } else if self.menu.visible {
                 self.menu.draw(dc);
             } else {
                 self.dashboard.draw(dc, stats);
@@ -436,7 +491,7 @@ impl App {
         GdiFlush();
         let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (width * height) as usize);
         if a >= 0.5 {
-            if !self.menu.visible {
+            if !self.settings.visible && !self.menu.visible {
                 self.dashboard.rings(pixels, width, height, stats);
             }
             if let Some(art) = &t.cover {
@@ -456,6 +511,25 @@ impl App {
                 }
             }
         }
+        if a < 0.5 && (side || has_media) {
+            if let Some(art) = &t.cover {
+                let (left, top) = if side {
+                    (width / 2 - 18, 15 + (height - TALL) / 2)
+                } else {
+                    ((width - WIDTH) / 2 + 16, (height - HEIGHT) / 2 + 12)
+                };
+                for y in 0..36i32 {
+                    for x in 0..36i32 {
+                        let dx = ((x - 18).abs() - 9).max(0);
+                        let dy = ((y - 18).abs() - 9).max(0);
+                        if dx * dx + dy * dy <= 81 {
+                            pixels[((top + y) * width + left + x) as usize] =
+                                art[((74 * y / 36) * 74 + x * 74 / 36) as usize];
+                        }
+                    }
+                }
+            }
+        }
         for pixel in pixels.iter_mut() {
             *pixel = (*pixel & 0xffffff) | 0xfb000000;
         }
@@ -466,9 +540,36 @@ impl App {
                 let opacity = (r as f32 + 0.5 - d).clamp(0., 1.);
                 for xx in [x, width - 1 - x] {
                     for yy in [y, height - 1 - y] {
+                        match self.placement.dock {
+                            Dock::Top if yy == y => continue,
+                            Dock::Left if xx == x => continue,
+                            Dock::Right if xx != x => continue,
+                            _ => {}
+                        }
                         let p = &mut pixels[(yy * width + xx) as usize];
                         *p =
                             u32::from_le_bytes(p.to_le_bytes().map(|c| (c as f32 * opacity) as u8));
+                    }
+                }
+            }
+        }
+        if side && a < 0.5 {
+            let reach = (42. * (1. - 2. * a)) as i32;
+            for y in 0..reach {
+                let t = (y as f32 + 0.5) / reach as f32;
+                let span = width as f32 * (t * t * (3. - 2. * t));
+                for x in span as i32..width {
+                    let xx = if self.placement.dock == Dock::Right {
+                        width - 1 - x
+                    } else {
+                        x
+                    };
+                    let alpha = (span - x as f32).clamp(0., 1.);
+                    for yy in [y, height - 1 - y] {
+                        let pixel = &mut pixels[(yy * width + xx) as usize];
+                        *pixel = u32::from_le_bytes(
+                            pixel.to_le_bytes().map(|v| (v as f32 * alpha) as u8),
+                        );
                     }
                 }
             }
@@ -524,6 +625,12 @@ impl App {
         ReleaseDC(null_mut(), screen);
     }
 }
+unsafe fn wave(dc: HDC, x: i32, y: i32, data: &[f32; 50], accent: u32) {
+    for (i, p) in data[42..].iter().enumerate() {
+        let h = 2 + (p * 10.) as i32;
+        settings::rounded(dc, x + i as i32 * 4, y - h, 3, 2 * h, 3, accent);
+    }
+}
 fn media_key(x: i32) -> Option<u8> {
     match x {
         202..=243 => Some(VK_MEDIA_PREV_TRACK as u8),
@@ -540,10 +647,7 @@ unsafe fn key(k: u8) {
 }
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match msg {
-        WM_RBUTTONUP => {
-            DestroyWindow(hwnd);
-            return 0;
-        }
+        WM_RBUTTONUP | REVEAL => {}
         WM_TIMER if w == 2 => {
             DestroyWindow(hwnd);
             return 0;
@@ -564,7 +668,38 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
         let x = l as i16 as i32;
         let y = (l >> 16) as i16 as i32;
         match msg {
+            REVEAL => {
+                app.placement.grace = Instant::now() + Duration::from_secs(4);
+                app.placement.hidden = false;
+                ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+                if !app.settings.visible {
+                    app.show_settings(hwnd);
+                }
+                SetTimer(hwnd, 3, 16, None);
+            }
+            WM_RBUTTONUP => app.show_settings(hwnd),
+            WM_TIMER if w == 4 => {
+                let busy = app.settings.visible
+                    || app.menu.visible
+                    || app.flyout
+                    || app.drag.is_some()
+                    || app.volume_drag
+                    || (app.anim > 0. && app.anim < 1.);
+                if !app.placement.visibility(hwnd, busy) {
+                    return;
+                }
+                if app.placement.hidden {
+                    KillTimer(hwnd, 3);
+                    return;
+                }
+                if app.open || app.track.playing {
+                    SetTimer(hwnd, 3, 100, None);
+                }
+            }
             WM_TIMER if w == 1 => {
+                if app.placement.hidden {
+                    return;
+                }
                 sample();
                 if app.open {
                     if let Some(v) = app.monitor.read() {
@@ -575,8 +710,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 if !app.volume_drag {
                     app.sound = media::Sound::connect().ok();
                 }
-                if !app.open {
+                if !app.open && app.anim == 0. {
                     app.tick();
+                    if app.track.playing {
+                        SetTimer(hwnd, 3, 115, None);
+                    }
                 }
             }
             WM_TIMER => {
@@ -600,7 +738,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     return;
                 }
                 if app.anim == 0. && !app.open {
-                    KillTimer(hwnd, 3);
+                    if app.track.playing {
+                        SetTimer(hwnd, 3, 115, None);
+                    } else {
+                        KillTimer(hwnd, 3);
+                    }
                 } else if app.anim == 1. && app.open {
                     SetTimer(
                         hwnd,
@@ -623,16 +765,33 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_LBUTTONDOWN => {
-                if app.anim == 0. || (app.anim == 1. && y < 31) {
+                if app.anim == 1. && y < 31 && x >= 530 {
+                    app.show_settings(hwnd);
+                } else if app.anim == 1. && y < 31 && x >= 487 {
+                    app.placement.pinned = !app.placement.pinned;
+                    app.placement.save();
+                } else if app.anim == 0. || (app.anim == 1. && y < 31) {
                     if app.anim == 0. {
-                        if let Some(k) = media_key(x) {
+                        let target = if app.placement.dock.side() {
+                            match y - (SIDE_H - TALL) / 2 {
+                                57..=94 => 223,
+                                95..=133 => 265,
+                                134..=171 => 307,
+                                _ => 0,
+                            }
+                        } else {
+                            x
+                        };
+                        if let Some(k) = media_key(target) {
                             app.feed.send(Action::Transport(k));
                             return;
                         }
                     }
                     app.placement.start(hwnd);
                 } else if app.anim == 1. {
-                    if app.menu.visible && x > 326 {
+                    if app.settings.visible && x > 326 {
+                        app.settings_click(hwnd, x, y);
+                    } else if app.menu.visible && x > 326 {
                         app.menu.click(&app.feed, x, y);
                     } else if app.flyout && (21..=73).contains(&x) && (49..=169).contains(&y) {
                         app.volume_drag = true;
@@ -662,7 +821,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                             194..=244 => {
                                 app.feed.send(Action::Transport(VK_MEDIA_NEXT_TRACK as u8))
                             }
-                            252..=302 => app.menu.toggle(&app.feed),
+                            252..=302 => {
+                                app.settings.visible = false;
+                                app.menu.toggle(&app.feed);
+                            }
                             _ => {}
                         }
                     }
@@ -699,7 +861,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             WM_LBUTTONUP => {
                 if app.placement.drag.is_some() {
-                    if app.placement.finish() {
+                    if app.placement.finish(app.open) && !(app.open && app.placement.pinned) {
                         app.flip();
                         SetTimer(hwnd, 3, 16, None);
                     }
@@ -731,7 +893,30 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
 }
 fn main() {
     unsafe {
-        let class = w!("DDIslandRustLab");
+        let benchmark = std::env::args().any(|a| a == "--bench");
+        let class = if benchmark {
+            w!("DDIslandRustLabBench")
+        } else {
+            w!("DDIslandRustLab04")
+        };
+        if !benchmark {
+            let mutex = windows_sys::Win32::System::Threading::CreateMutexW(
+                null(),
+                0,
+                w!("Local\\DDIslandRustLab04"),
+            );
+            if mutex.is_null() {
+                std::process::exit(5);
+            }
+            if GetLastError() == ERROR_ALREADY_EXISTS {
+                let previous = FindWindowW(class, null());
+                if !previous.is_null() {
+                    PostMessageW(previous, REVEAL, 0, 0);
+                }
+                CloseHandle(mutex);
+                return;
+            }
+        }
         let instance = GetModuleHandleW(null());
         let wc = WNDCLASSW {
             lpfnWndProc: Some(window),
@@ -765,7 +950,7 @@ fn main() {
         }
         let mut app = App::new();
         sample();
-        if std::env::args().any(|s| s == "--expanded") {
+        if app.placement.pinned || std::env::args().any(|s| s == "--expanded") {
             app.open = true;
             app.monitor.enable(true);
             app.dashboard.push(SAMPLE.get());
@@ -775,6 +960,7 @@ fn main() {
         app.paint(hwnd);
         STATE.with(|cell| *cell.borrow_mut() = Some(app));
         SetTimer(hwnd, 1, 3000, None);
+        SetTimer(hwnd, 4, 200, None);
         if std::env::args().any(|s| s == "--bench") {
             SetTimer(hwnd, 2, 35000, None);
         }
@@ -846,6 +1032,22 @@ mod tests {
         });
         if std::env::var_os("ISLA_MENU_PREVIEW").is_some() {
             app.menu.demo();
+        }
+        match std::env::var("ISLA_VIEW").unwrap_or_default().as_str() {
+            "compact" => {
+                app.open = false;
+                app.anim = 0.;
+            }
+            "side" => {
+                app.open = false;
+                app.anim = 0.;
+                app.placement.dock = Dock::Left;
+            }
+            "settings" => {
+                app.settings.visible = true;
+                app.placement.smart = true;
+            }
+            _ => {}
         }
         unsafe { app.paint(null_mut()) }
     }
