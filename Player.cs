@@ -127,7 +127,7 @@ partial class Isla {
         sampled=t.LastUpdatedTime.UtcDateTime;
         if(sampled.Year<2000) sampled=DateTime.UtcNow;
         seek.IsEnabled=length>0 && info.Controls.IsPlaybackPositionEnabled;
-        seekArea.ToolTip=seek.IsEnabled?"Haz clic o arrastra para cambiar de posición":"El reproductor no permite cambiar de posición";
+        seekArea.ToolTip=seek.IsEnabled?null:"El reproductor no permite cambiar de posición";
         ToolTipService.SetShowOnDisabled(seek,true);
         seek.Maximum=Math.Max(1,length);
         Progress();
@@ -168,6 +168,17 @@ partial class Isla {
     void SetupPlayer() {
         seekArea=Get<Border>("seekArea");
         seek=Get<Slider>("seek");volume=Get<Slider>("volume");
+        var stampTip=new ToolTip{PlacementTarget=seekArea,Placement=System.Windows.Controls.Primitives.PlacementMode.Relative,
+            VerticalOffset=-32,Background=Ink("#262937"),Foreground=Brushes.White,BorderThickness=new Thickness(0)};
+        seekArea.MouseMove+=delegate(object sender,System.Windows.Input.MouseEventArgs e) {
+            if(!seek.IsEnabled || length<=0) {stampTip.IsOpen=false;return;}
+            double x=Clamp(e.GetPosition(seekArea).X,0,seekArea.ActualWidth);
+            stampTip.HorizontalOffset=x-24;
+            stampTip.Content=Stamp(length*Clamp((x-5)/Math.Max(1,seekArea.ActualWidth-10),0,1));
+            stampTip.IsOpen=true;
+        };
+        seekArea.MouseLeave+=delegate {stampTip.IsOpen=false;};
+        seekArea.IsVisibleChanged+=delegate {if(!seekArea.IsVisible) stampTip.IsOpen=false;};
         seekArea.PreviewMouseLeftButtonDown+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
             e.Handled=true;
             if(!seek.IsEnabled) return;

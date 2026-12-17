@@ -22,6 +22,8 @@ partial class Isla {
             using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Panel.xaml"))
                 dashboard=(Window)XamlReader.Load(stream);
             body=UI<StackPanel>("body");
+            UI<Button>("closePanel").Content=Symbol("x",17);
+            string[] icons={"sliders-horizontal","palette","focus","bell","history","notebook-pen","layers"};
             UI<Button>("closePanel").Click+=delegate {dashboard.Close();};
             UI<Border>("dragArea").MouseLeftButtonDown+=delegate {dashboard.DragMove();};
             dashboard.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
@@ -31,7 +33,8 @@ partial class Isla {
             dashboard.Activated+=delegate {if(section!=5) RenderSection();};
             for(int i=0;i<pages.Length;i++) {
                 int index=i;
-                var nav=new Button{Content=pages[i],HorizontalContentAlignment=HorizontalAlignment.Left,Height=40,Margin=new Thickness(0,2,0,2)};
+                var nav=new Button{Content=Caption(icons[i],pages[i]),HorizontalContentAlignment=HorizontalAlignment.Left,Height=40,Margin=new Thickness(0,2,0,2)};
+                System.Windows.Automation.AutomationProperties.SetName(nav,pages[i]);
                 nav.Click+=delegate {section=index;RenderSection();};
                 UI<StackPanel>("sections").Children.Add(nav);
             }
@@ -45,7 +48,7 @@ partial class Isla {
         dashboard.Activate();
     }
     void AddCard(string title,FrameworkElement control,string note=null) {
-        var card=new Border{Background=Ink("#202127"),CornerRadius=new CornerRadius(14),Padding=new Thickness(16,14,16,14),Margin=new Thickness(0,0,0,9)};
+        var card=new Border{Background=Ink("#C21E2028"),BorderBrush=Ink("#20FFFFFF"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(16),Padding=new Thickness(16,14,16,14),Margin=new Thickness(0,0,0,9)};
         var content=new StackPanel();
         var row=new DockPanel();
         var label=new TextBlock{Text=title,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
@@ -90,17 +93,6 @@ partial class Isla {
         color.BeginAnimation(SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(
             Ink(on?"#45454E":"#0078F0").Color,color.Color,MotionTime(250)){EasingFunction=ease});
     }
-    void Options(string title,string key) {
-        var row=new WrapPanel{Orientation=Orientation.Horizontal,MaxWidth=275};
-        foreach(MenuItem entry in choicesMenu[key].Items) {
-            var item=entry;
-            var button=new Button{Content=item.Header,FontSize=12,Padding=new Thickness(9,8,9,8),Margin=new Thickness(3,0,0,0)};
-            if(item.IsChecked){button.Background=Ink("#C5B8FF");button.Foreground=Ink("#211B32");}
-            button.Click+=delegate {item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));RenderSection();};
-            row.Children.Add(button);
-        }
-        AddCard(title,row);
-    }
     void RenderSection() {
         if(dashboard==null) return;
         resultsBox=null;
@@ -110,10 +102,13 @@ partial class Isla {
         UI<TextBlock>("subtitle").Text=hints[section];
         UI<TextBlock>("modeStatus").Text=reading?"Lectura activa":dnd?"No molestar":"Modo normal";
         int i=0;
+        dashboard.Resources["PanelAccent"]=theme;
+        UI<Border>("navMarker").Background=PanelTint();
+        SlideMarker(UI<Border>("navMarker"),0,section*44);
         foreach(Button nav in UI<StackPanel>("sections").Children) {
             bool active=i++==section;
-            nav.Background=active?Ink("#393546"):Brushes.Transparent;
-            nav.Foreground=active?Ink("#DED4FF"):Ink("#C5C5D0");
+            nav.Background=Brushes.Transparent;
+            nav.Foreground=active?theme:Ink("#B7B9C6");
         }
         switch(section) {
             case 0:

@@ -1,4 +1,4 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Isla · Panel" Width="710" Height="520" MinWidth="630" MinHeight="440" WindowStartupLocation="CenterScreen" Background="Transparent" AllowsTransparency="True" WindowStyle="None" ResizeMode="CanResizeWithGrip" FontFamily="Segoe UI" Foreground="#F6F6FA" FontSize="14">
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Isla · Panel" Width="780" Height="586" MinWidth="690" MinHeight="490" WindowStartupLocation="CenterScreen" Background="Transparent" AllowsTransparency="True" WindowStyle="None" ResizeMode="CanResizeWithGrip" FontFamily="Segoe UI" Foreground="#F6F6FA" FontSize="14">
 <Window.Resources>
 <Style x:Key="PanelSwitch" TargetType="ToggleButton">
  <Setter Property="Width" Value="50"/>
@@ -39,26 +39,55 @@
 <Setter Property="Background" Value="#2A2B31"/><Setter Property="Foreground" Value="#EEEEF5"/>
 <Setter Property="Padding" Value="13,8"/><Setter Property="Cursor" Value="Hand"/>
 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-<Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+<Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="12" RenderTransformOrigin=".5,.5" Padding="{TemplateBinding Padding}">
 <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
 <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Opacity" Value=".75"/></Trigger>
+<Trigger Property="IsPressed" Value="True"><Setter TargetName="bg" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX=".96" ScaleY=".96"/></Setter.Value></Setter></Trigger>
 <Trigger Property="IsEnabled" Value="False"><Setter TargetName="bg" Property="Opacity" Value=".45"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter>
 </Style>
+<ControlTemplate x:Key="rail" TargetType="RepeatButton">
+<Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}" Margin="-1,0"/></Grid>
+</ControlTemplate>
+<Style TargetType="Slider"><Setter Property="AutoToolTipPlacement" Value="TopLeft"/>
+<Setter Property="Foreground" Value="{DynamicResource PanelAccent}"/>
+<Setter Property="Height" Value="22"/>
+<Setter Property="Template"><Setter.Value>
+<ControlTemplate TargetType="Slider">
+<Grid Background="Transparent" Margin="1,0">
+<Track x:Name="PART_Track" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+<Track.DecreaseRepeatButton><RepeatButton Focusable="False" Background="{TemplateBinding Foreground}" Template="{StaticResource rail}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+<Track.Thumb><Thumb Width="14" Height="14"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#FAFAFA"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+<Track.IncreaseRepeatButton><RepeatButton Focusable="False" Background="#444448" Template="{StaticResource rail}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+</Track></Grid>
+<ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="ScrollBar">
+<Setter Property="Width" Value="10"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+<Grid Background="Transparent"><Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+<Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+<Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+<Border Name="grip" Background="#515563" CornerRadius="3" Margin="2,0"/>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="grip" Property="Background" Value="#9399AD"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+<Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+</Track></Grid></ControlTemplate></Setter.Value></Setter></Style>
 </Window.Resources>
-<Border BorderBrush="#41424A" BorderThickness="1" CornerRadius="22" Background="#131418" ClipToBounds="True">
+<Border BorderBrush="#41424A" BorderThickness="1" CornerRadius="22" ClipToBounds="True">
+<Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FC1A2030" Offset="0"/><GradientStop Color="#FB101117" Offset=".55"/><GradientStop Color="#FA13151F" Offset="1"/></LinearGradientBrush></Border.Background>
 <Grid>
-<Grid.ColumnDefinitions><ColumnDefinition Width="192"/><ColumnDefinition/></Grid.ColumnDefinitions>
-<Border Background="#1B1C21" CornerRadius="22,0,0,22"/>
+<Grid.ColumnDefinitions><ColumnDefinition Width="206"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="#E6111219" CornerRadius="22,0,0,22"/>
 <Border Name="dragArea" Grid.ColumnSpan="2" VerticalAlignment="Top" Height="56" Background="Transparent"/>
 <StackPanel Margin="16,24,16,0">
 <StackPanel Orientation="Horizontal" Margin="12,2,0,30">
 <Border Background="#060609" Width="46" Height="23" CornerRadius="12" Margin="0,0,10,0">
 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
 <Ellipse Fill="#82EFC6" Width="6" Height="6" Margin="0,0,9,0"/><Ellipse Fill="#C5B8FF" Width="6" Height="6"/>
-</StackPanel></Border><TextBlock Text="Isla 2.0" FontSize="23" FontWeight="SemiBold"/>
+</StackPanel></Border><TextBlock Text="Isla 2.1" FontSize="23" FontWeight="SemiBold"/>
 </StackPanel>
-<StackPanel Name="sections"/>
+<Grid><Border Name="navMarker" Height="40" VerticalAlignment="Top" Margin="0,2,0,0" Background="#233D60" CornerRadius="12"/><StackPanel Name="sections"/></Grid>
 </StackPanel>
 <TextBlock Name="modeStatus" Margin="26,0,8,24" VerticalAlignment="Bottom" Foreground="#94E8C9" FontSize="12"/>
 <Grid Grid.Column="1" Margin="25,22,25,22">

@@ -53,6 +53,13 @@ partial class Isla {
         Get<Grid>("header").Visibility=Visibility.Hidden;
         var banner=Get<Grid>("notice");
         banner.Visibility=Visibility.Visible;
+        var tint=color as SolidColorBrush;
+        if(tint!=null) {
+            var c=tint.Color;
+            banner.Background=new LinearGradientBrush(Color.FromArgb(30,c.R,c.G,c.B),Colors.Transparent,0);
+        }
+        if(fromApp && icon!=null) MoveScale(logo,new Point(.5,.5),.7,.7,320);
+        if(fromApp) Reveal(Get<TextBlock>("device"),25,5);
         dismiss.Stop(); dismiss.Start();
         ResizeIsland();
         if(Animate)

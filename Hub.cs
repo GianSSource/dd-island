@@ -26,14 +26,14 @@ partial class Isla {
     void SetupHub() {
         tabs=Get<UniformGrid>("hubTabs");
         string[] labels={"Fecha","Bandeja","Enfoque","Letra","Notas","Rendimiento","Clima"};
-        string[] glyphs={"\uE787","\uE8B7","\uE916","\uE8BD","\uE70B","\uE9D9","\uE753"};
+        string[] glyphs={"calendar-days","folder","timer","music","sticky-note","activity","cloud-sun"};
         var original=new List<Button>();
         foreach(Button tab in tabs.Children) {
             int index=original.Count;
             original.Add(tab);
             tab.Width=32;tab.Height=30;tab.FontSize=15;
             tab.FontFamily=new System.Windows.Media.FontFamily("Segoe MDL2 Assets");
-            tab.Content=glyphs[index];tab.ToolTip=labels[index]+" · Arrastra para ordenar";
+            tab.Content=Symbol(glyphs[index],16);tab.ToolTip=labels[index]+" · Arrastra para ordenar";
             System.Windows.Automation.AutomationProperties.SetName(tab,labels[index]);
             tab.Tag=index;
             if(index>=4) tab.Click+=delegate {Widget(index);};
@@ -45,7 +45,7 @@ partial class Isla {
                 int slot=(int)Clamp(end.X*7/tabs.ActualWidth,0,6);
                 if(slot==tabs.Children.IndexOf(tab)) return;
                 e.Handled=true;tab.ReleaseMouseCapture();
-                tabs.Children.Remove(tab);tabs.Children.Insert(slot,tab);
+                tabs.Children.Remove(tab);tabs.Children.Insert(slot,tab);MarkWidget();
                 string order="";
                 foreach(Button b in tabs.Children) order+=b.Tag.ToString();
                 Registry.SetValue(settings,"TabOrder",order);
@@ -56,6 +56,7 @@ partial class Isla {
             tabs.Children.Clear();
             foreach(char c in saved) tabs.Children.Add(original[c-'0']);
         }
+        MarkWidget();
         SetMinutes((int)(Registry.GetValue(settings,"Minutes",25)??25));
         Get<Button>("minutes").Click+=delegate {
             popup.Items.Clear();

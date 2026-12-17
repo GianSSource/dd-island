@@ -1,4 +1,10 @@
-# Isla 2.0
+# Isla 2.1
+
+El panel incorpora navegación y selectores con iconos, indicadores animados y controles deslizantes con valores flotantes. En **Apariencia → Color** elige el acento para la navegación, el tema activo y los controles. Los interruptores conservan el azul de activación.
+
+Los iconos vectoriales de navegación, widgets y reproducción provienen de Lucide 0.468.0. Se incluyen en el ejecutable con [su licencia](LICENSE-Lucide.txt).
+
+## Perfiles
 
 En **Panel → Perfiles**, elige Personal, Trabajo, Estudio, Juegos o Multimedia. Personal parte de tu configuración anterior. Cambia los ajustes en Apariencia y General. Cada perfil conserva su tema, color, forma, movimiento, opacidad, desenfoque de portada, borde luminoso, color de portada, expansión al pasar el cursor, miniislas, indicador lateral y ocultación inteligente y en pantalla completa.
 

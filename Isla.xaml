@@ -5,7 +5,8 @@
  <Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="38"/><Setter Property="Width" Value="44"/>
  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
  <Border Background="{TemplateBinding Background}" CornerRadius="19" x:Name="body"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
- <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value=".73"/></Trigger></ControlTemplate.Triggers>
+ <ControlTemplate.Triggers><Trigger Property="IsPressed" Value="True"><Setter TargetName="body" Property="Opacity" Value=".55"/></Trigger>
+<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value=".73"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter>
 </Style>
 <ControlTemplate x:Key="rail" TargetType="RepeatButton">
@@ -124,6 +125,8 @@
 </DockPanel></StackPanel>
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
+<Border CornerRadius="16" Background="#19FFFFFF"/>
+<Border Name="widgetMarker" HorizontalAlignment="Left" Margin="1.7,0,0,0" Width="32" Height="30" CornerRadius="15" Background="#305886"/>
 <UniformGrid Name="hubTabs" Rows="1">
 <Button Name="calendarTab" Width="60" FontSize="11" Height="29" Content="Fecha"/>
 <Button Name="filesTab" Width="60" FontSize="11" Height="29" Content="Bandeja"/>

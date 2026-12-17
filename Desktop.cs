@@ -68,7 +68,7 @@ partial class Isla {
         SetupDisplays(menu);
         Choice(menu,"Color","Color",new[]{"Lavanda","Menta","Durazno"},i=>{
             var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(new[]{"#C5B8FF","#82EFC6","#FFB899"}[i]));
-            theme=brush; Accent(brush);
+            theme=brush; Accent(brush);Get<Border>("widgetMarker").Background=PanelTint();
         },0);
         var auto=new MenuItem{Header="Iniciar con Windows",IsCheckable=true,IsChecked=Registry.GetValue(startup,"DDIsland",null)!=null};
         auto.Click+=delegate {
@@ -112,8 +112,11 @@ partial class Isla {
             Get<Button>("players").ToolTip=Get<TextBlock>("source").Text;
             var playback=session==null?null:session.GetPlaybackInfo();
             playing=playback!=null && playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            Get<Button>("play").Content=playing?"\uE769":"\uE768";
-            Get<Button>("sidePlay").Content=Get<Button>("play").Content;
+            if(Get<Button>("play").Tag as string!=(playing?"pause":"play")) {
+                string icon=playing?"pause":"play";
+                Get<Button>("play").Tag=icon;
+                IconButton("play",icon);IconButton("sidePlay",icon);
+            }
             if(session==null) {Track(false);lastTrack=null;return;}
             var info=await Read(session.TryGetMediaPropertiesAsync());
             if(active!=session) return;

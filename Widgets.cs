@@ -54,7 +54,8 @@ partial class Isla {
         string[] names={"calendar","files","timer","lyrics","notes","stats","weather"};
         for(int i=0;i<names.Length;i++) {
             var tab=Get<Button>(names[i]+"Tab");
-            tab.Background=index==i?Ink("#303037"):Brushes.Transparent;
+            tab.Background=Brushes.Transparent;
+            if(index==i) {activeTab=tab;MarkWidget();}
             tab.Foreground=index==i?Brushes.White:Ink("#A4A4AF");
             tab.FontWeight=index==i?FontWeights.SemiBold:FontWeights.Normal;
             var view=Get<FrameworkElement>(names[i]+"View");

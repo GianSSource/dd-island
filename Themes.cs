@@ -84,7 +84,7 @@ partial class Isla {
             strip.Children.Add(new TextBlock{Text="12:30",Foreground=Brushes.White,FontSize=10,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center});
             sample.Child=strip;content.Children.Add(sample);
             content.Children.Add(new TextBlock{Text=skins[i],HorizontalAlignment=HorizontalAlignment.Center,FontSize=12,Margin=new Thickness(0,7,0,0)});
-            var b=new Button{Content=content,Margin=new Thickness(2,0,2,0),Padding=new Thickness(2,11,2,9),Background=skin==i?Ink("#494064"):Ink("#24252D")};
+            var b=new Button{Content=content,Margin=new Thickness(2,0,2,0),Padding=new Thickness(2,11,2,9),Background=skin==i?PanelTint():Ink("#24252D")};
             System.Windows.Automation.AutomationProperties.SetName(b,"Tema "+skins[i]);
             b.Click+=delegate {
                 ((MenuItem)choicesMenu["Skin"].Items[index]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
