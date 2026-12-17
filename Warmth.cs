@@ -77,7 +77,7 @@ partial class Isla {
         fadeTint.Start();
     }
     void DisplayChanged(object sender,EventArgs args) {
-        window.Dispatcher.BeginInvoke(new Action(delegate {ClearTint();ApplyTint();}));
+        window.Dispatcher.BeginInvoke(new Action(delegate {RefreshDisplays();ClearTint();ApplyTint();}));
     }
     async System.Threading.Tasks.Task TestTint() {
         var menu=new ContextMenu();

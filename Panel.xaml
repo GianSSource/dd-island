@@ -21,7 +21,7 @@
 <Border Background="#060609" Width="46" Height="23" CornerRadius="12" Margin="0,0,10,0">
 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
 <Ellipse Fill="#82EFC6" Width="6" Height="6" Margin="0,0,9,0"/><Ellipse Fill="#C5B8FF" Width="6" Height="6"/>
-</StackPanel></Border><TextBlock Text="Isla 1.7" FontSize="23" FontWeight="SemiBold"/>
+</StackPanel></Border><TextBlock Text="Isla 1.8" FontSize="23" FontWeight="SemiBold"/>
 </StackPanel>
 <StackPanel Name="sections"/>
 </StackPanel>

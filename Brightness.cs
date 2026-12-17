@@ -6,7 +6,7 @@ public static class MonitorLight {
         public IntPtr handle;
         [MarshalAs(UnmanagedType.ByValTStr,SizeConst=128)] public string description;
     }
-    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window,uint flags);
+
     [DllImport("dxva2.dll")] static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr h,out uint count);
     [DllImport("dxva2.dll")] static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr h,uint count,[Out]Physical[] monitors);
     [DllImport("dxva2.dll")] static extern bool DestroyPhysicalMonitors(uint count,Physical[] monitors);
@@ -15,8 +15,8 @@ public static class MonitorLight {
     public static int Target(int current,int delta,int? absolute) {
         return Math.Max(0,Math.Min(100,absolute??(current+delta)));
     }
-    public static int Adjust(int delta,int? absolute) {
-        IntPtr h=MonitorFromWindow(IntPtr.Zero,1);
+    public static int Adjust(IntPtr h,int delta,int? absolute) {
+        if(h==IntPtr.Zero) return -1;
         uint count;
         if(!GetNumberOfPhysicalMonitorsFromHMONITOR(h,out count) || count!=1) return -1;
         Physical[] monitors=new Physical[count];
@@ -51,7 +51,9 @@ partial class Isla {
                 int step=lightDelta;
                 int? target=lightTarget;
                 lightDelta=0;lightTarget=null;
-                int level=await System.Threading.Tasks.Task.Run(()=>MonitorLight.Adjust(step,target));
+                var monitor=DisplayHandle;
+                int level=await System.Threading.Tasks.Task.Run(()=>MonitorLight.Adjust(monitor,step,target));
+                if(monitor!=DisplayHandle) continue;
                 if(level<0) {
                     lightDelta=0;lightTarget=null;
                     if(!Quiet && !concealed) Notice("\uE706","Brillo no disponible","Revisa DDC/CI",System.Windows.Media.Brushes.Wheat);

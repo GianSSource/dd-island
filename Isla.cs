@@ -179,6 +179,7 @@ partial class Isla {
         var menu=new ContextMenu();
         SetupModes(menu);
         Configure(menu);
+        if(String.IsNullOrEmpty(preferredDisplay)) SaveDisplay();
         SetupFullscreen(menu);
         AlertMenu(menu);
         NotificationMenu(menu);

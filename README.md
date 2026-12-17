@@ -1,4 +1,10 @@
-# Isla 1.7
+# Isla 1.8
+
+En **Panel → Apariencia → Monitor**, elige una pantalla o arrastra la isla hasta que el cursor cruce al otro monitor. Se conserva una sola isla. Cada pantalla recuerda su anclaje, alineación, posición libre y tamaño. Si la pantalla elegida se desconecta, Isla usa la principal hasta que se reconecte o elijas otra posición. Los perfiles dependen del identificador de pantalla asignado por Windows.
+
+El volumen sigue siendo el del sistema. Mayús + rueda controla el brillo del monitor de la isla si admite DDC/CI. La ocultación se calcula según la ventana activa y la pantalla de la isla.
+
+## Widgets
 
 Arrastra los iconos de las siete pestañas para ordenar los widgets. En Fecha, escribe un evento por día y pulsa Intro. Los días con evento llevan un punto. Notas guarda automáticamente una nota local. Los eventos y la nota se almacenan sin cifrar en el perfil de Windows.
 
@@ -141,7 +147,7 @@ El borde luminoso opcional sigue el color de acento y cambia durante los avisos.
 
 ## Ubicación y miniislas
 
-En **Panel → Apariencia → Ubicación**, elige Arriba, Izq., Der. o Libre. Los anclajes laterales se expanden horizontalmente. Arrastra el reloj para cambiar a Libre y guardar la posición en el área de trabajo del monitor principal. Un clic abre o cierra la isla. La chincheta mantiene el panel abierto ante la ocultación inteligente.
+En **Panel → Apariencia → Ubicación**, elige Arriba, Izq., Der. o Libre. Los anclajes laterales se expanden horizontalmente. Arrastra el reloj para cambiar a Libre y guardar la posición en el área de trabajo del monitor elegido. Un clic abre o cierra la isla. La chincheta mantiene el panel abierto ante la ocultación inteligente.
 
 Activa **Miniislas de actividad** para ver el tiempo restante o la cantidad de archivos junto a la isla compacta. Pulsa cada indicador para abrir Enfoque o Bandeja.
 
@@ -151,7 +157,7 @@ Usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update.ps1` desde
 
 ## Volumen y brillo
 
-Sobre la isla compacta o la cabecera abierta, gira la rueda para cambiar el volumen. Mantén Mayús mientras giras para ajustar el brillo del monitor principal en pasos de 3 puntos. También puedes arrastrar la barra mientras muestra el sol. El brillo requiere un monitor compatible con DDC/CI. La opción **Volumen y brillo** de Apariencia controla la visibilidad del indicador.
+Sobre la isla compacta o la cabecera abierta, gira la rueda para cambiar el volumen. Mantén Mayús mientras giras para ajustar el brillo del monitor de la isla en pasos de 3 puntos. También puedes arrastrar la barra mientras muestra el sol. El brillo requiere un monitor compatible con DDC/CI. La opción **Volumen y brillo** de Apariencia controla la visibilidad del indicador.
 
 ## Avisos de batería y Bluetooth
 

@@ -71,7 +71,7 @@ partial class Isla {
         AddCard(label,button,note);
     }
     void Options(string title,string key) {
-        var row=new StackPanel{Orientation=Orientation.Horizontal};
+        var row=new WrapPanel{Orientation=Orientation.Horizontal,MaxWidth=275};
         foreach(MenuItem entry in choicesMenu[key].Items) {
             var item=entry;
             var button=new Button{Content=item.Header,FontSize=12,Padding=new Thickness(9,8,9,8),Margin=new Thickness(3,0,0,0)};
@@ -103,6 +103,7 @@ partial class Isla {
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
+                Options("Monitor","Screen");
                 Options("Animaciones","Motion");
                 ThemeCards();
                 Switch("Borde luminoso",glowItem);

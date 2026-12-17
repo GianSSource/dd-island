@@ -23,7 +23,7 @@ partial class Isla {
     bool MiniFiles {get {return MinisEnabled && shelfFiles.Count>0;}}
     static double Clamp(double n,double min,double max) {return Math.Max(min,Math.Min(max,n));}
     void Position() {
-        Rect a=SystemParameters.WorkArea;
+        Rect a=DesktopArea;
         double s=ScaleFactor;
         if(placement==0) {
             window.Top=a.Top;window.Left=a.Left+(a.Width-window.Width)*alignment/2;
@@ -63,6 +63,7 @@ partial class Isla {
         menu.Items.Add(miniOption);
     }
     void TestPlacement() {
+        TestDisplays();
         int saved=placement;
         foreach(double scale in new[]{.85,1.0,1.15}) {
             foreach(double width in new[]{192.0,228.0,606.0}) {
@@ -99,7 +100,7 @@ partial class Isla {
         SetPlacement(2);
         if(pill.Clip==null || pill.Clip.FillContains(new Point(2,40)) || !pill.Clip.FillContains(new Point(46,40)) || Footprint(host).right!=670 || pill.HorizontalAlignment!=HorizontalAlignment.Right) throw new Exception("Anclaje derecho");
         freeX=1;freeY=1;SetPlacement(3);Expand(true);
-        Rect area=SystemParameters.WorkArea;
+        Rect area=DesktopArea;
         if(window.Left+633*ScaleFactor>area.Right+1 || window.Top+252*ScaleFactor>area.Bottom+1) throw new Exception("Límites de arrastre");
         miniOption.IsChecked=true;remaining=60;shelfFiles.Add("Ejemplo.txt");Expand(false);
         if(!Get<Button>("miniTimer").IsVisible || !Get<Button>("miniFiles").IsVisible) throw new Exception("Miniislas");
@@ -157,7 +158,8 @@ partial class Isla {
         var delta=PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice.Transform(p-pointerOrigin);
         if(!moving && delta.Length<6) return;
         moving=true;hoverTimer.Stop();
-        Rect area=SystemParameters.WorkArea;
+        FollowPointer(p);
+        Rect area=DesktopArea;
         double center=initialCenter+delta.X-area.Left;
         double halfWidth=(expanded?606:RestWidth)*ScaleFactor/2;
         dropDock=DropLocation(center,halfWidth,area.Width,delta.X,dragStartDock);
@@ -170,6 +172,11 @@ partial class Isla {
     void EndMove() {
         prepared=false;
         if(pill.IsMouseCaptured) pill.ReleaseMouseCapture();
+        if(displayRefreshPending) {
+            moving=false;
+            RefreshDisplays();
+            return;
+        }
         if(!moving) return;
         moving=false;
         if(dropDock==3) {

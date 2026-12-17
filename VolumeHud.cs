@@ -112,8 +112,8 @@ partial class Isla {
     void DisplayLevel() {
         if(VerticalSide) ShowInlineVolume();
         else if(!volumeHud.IsVisible) {
-            volumeHud.Left=placement==1?SystemParameters.WorkArea.Right-volumeHud.Width:SystemParameters.WorkArea.Left;
-            volumeHud.Top=SystemParameters.WorkArea.Top+(SystemParameters.WorkArea.Height-volumeHud.Height)/2;
+            volumeHud.Left=placement==1?DesktopArea.Right-volumeHud.Width:DesktopArea.Left;
+            volumeHud.Top=DesktopArea.Top+(DesktopArea.Height-volumeHud.Height)/2;
             var outline=(System.Windows.Shapes.Path)((Grid)volumeHud.Content).Children[0];
             outline.RenderTransform=placement==1?new ScaleTransform(-1,1,27.5,0):Transform.Identity;
             volumeHud.Show();

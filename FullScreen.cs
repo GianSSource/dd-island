@@ -56,8 +56,9 @@ partial class Isla {
             case "Progman": case "WorkerW": case "Shell_TrayWnd": case "Shell_SecondaryTrayWnd": return false;
         }
         lastExternal=h;
+        if(!Intersects(rect,new Bounds{left=display.Bounds.Left,right=display.Bounds.Right,top=display.Bounds.Top,bottom=display.Bounds.Bottom})) return false;
         const int caption=0x00C00000;
-        fullscreen=Covers(rect,Forms.Screen.FromHandle(own).Bounds) &&
+        fullscreen=Covers(rect,display.Bounds) &&
             (!IsZoomed(h) || (GetWindowLong(h,-16)&caption)!=caption);
         return true;
     }

@@ -34,6 +34,7 @@ partial class Isla {
                     CheckFullscreen();
                 }
                 Registry.SetValue(settings,key,index);
+                if(key=="Dock" || key=="Position" || key=="Scale") SaveDisplay();
             };
         }
         apply(current);
@@ -62,10 +63,9 @@ partial class Isla {
         SkinMenu(menu);
         Choice(menu,"Position","Posición",new[]{"Izquierda","Centro","Derecha"},i=>{alignment=i; Position();},1);
         Choice(menu,"Scale","Tamaño",new[]{"Pequeño","Normal","Grande"},i=>{
-            double size=Math.Min(0.85+i*0.15,SystemParameters.WorkArea.Width/660);
-            Get<Grid>("stage").LayoutTransform=new ScaleTransform(size,size);
-            window.Width=660*size; window.Height=293*size; Position();
+            scaleIndex=i; FitDisplay();Position();
         },1);
+        SetupDisplays(menu);
         Choice(menu,"Color","Color",new[]{"Lavanda","Menta","Durazno"},i=>{
             var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(new[]{"#C5B8FF","#82EFC6","#FFB899"}[i]));
             theme=brush; Accent(brush);
