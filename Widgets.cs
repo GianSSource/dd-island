@@ -51,7 +51,7 @@ partial class Isla {
         UpdateGlow();
     }
     void Widget(int index) {
-        string[] names={"calendar","files","timer","lyrics"};
+        string[] names={"calendar","files","timer","lyrics","notes","stats","weather"};
         for(int i=0;i<names.Length;i++) {
             var tab=Get<Button>(names[i]+"Tab");
             tab.Background=index==i?Ink("#303037"):Brushes.Transparent;
@@ -65,6 +65,9 @@ partial class Isla {
     }
     void DrawWeek(DateTime date) {
         calendarDay=date;
+        var entry=Get<TextBox>("dayEntry");
+        entry.Text=DayEvent(date);
+        if(entry.Text=="" && !entry.IsKeyboardFocused) entry.Text=eventPrompt;
         var days=Get<System.Windows.Controls.Primitives.UniformGrid>("week");
         days.Children.Clear();
         var first=date.AddDays(-(((int)date.DayOfWeek+6)%7));
@@ -75,7 +78,7 @@ partial class Isla {
             bool on=day==date;
             var stack=new StackPanel();
             stack.Children.Add(new TextBlock{Text=day.ToString("ddd",spanish).Substring(0,1).ToUpperInvariant(),FontSize=10,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,0,0,4)});
-            stack.Children.Add(new TextBlock{Text=day.Day.ToString(),FontSize=14,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center});
+            stack.Children.Add(new TextBlock{Text=day.Day.ToString()+(DayEvent(day)==""?"":"·"),FontSize=14,FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center});
             var b=new Button{Width=30,Height=51,Content=stack,Background=on?Ink("#C7BCFF"):Brushes.Transparent,Foreground=on?Ink("#1A1630"):day==DateTime.Today?Ink("#83EFC9"):Brushes.White};
             b.Click+=delegate {DrawWeek(day);};
             days.Children.Add(b);
@@ -144,7 +147,7 @@ partial class Isla {
                 LevelWheel(sender,e);
         };
         SetupVolumeHud();
-        SetupPremium();
+        SetupPremium();SetupHub();
     }
     void DrawShelf() {
         Get<TextBlock>("miniCount").Text=shelfFiles.Count>99?"99+":shelfFiles.Count.ToString();
@@ -152,7 +155,7 @@ partial class Isla {
         var shelf=Get<StackPanel>("shelf");
         shelf.Children.Clear();
         Get<StackPanel>("emptyShelf").Visibility=shelfFiles.Count==0?Visibility.Visible:Visibility.Collapsed;
-        Get<Button>("filesTab").Content=shelfFiles.Count==0?"Bandeja":"Arch. "+shelfFiles.Count;
+        Get<Button>("filesTab").ToolTip=shelfFiles.Count==0?"Bandeja":"Arch. "+shelfFiles.Count;
         foreach(string path in shelfFiles) {
             var row=new DockPanel{Margin=new Thickness(0,1,0,2)};
             var remove=new Button{Content="×",Width=25,Height=25,FontSize=16,ToolTip="Quitar de la bandeja"};

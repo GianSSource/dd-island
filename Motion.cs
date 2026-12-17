@@ -5,8 +5,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-[assembly:System.Reflection.AssemblyVersion("1.6.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.6.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.7.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.7.0.0")]
 
 partial class Isla {
     int motion=2;

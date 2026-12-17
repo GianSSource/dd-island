@@ -121,12 +121,25 @@
 </DockPanel></StackPanel>
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
-<UniformGrid Rows="1">
+<UniformGrid Name="hubTabs" Rows="1">
 <Button Name="calendarTab" Width="60" FontSize="11" Height="29" Content="Fecha"/>
 <Button Name="filesTab" Width="60" FontSize="11" Height="29" Content="Bandeja"/>
 <Button Name="timerTab" Width="60" FontSize="11" Height="29" Content="Enfoque"/>
 <Button Name="lyricsTab" Width="58" FontSize="11" Height="29" Content="Letra"/>
+<Button Name="notesTab"/><Button Name="statsTab"/><Button Name="weatherTab"/>
 </UniformGrid>
+<Grid Name="notesView" Grid.Row="1" Visibility="Collapsed" Margin="2,7">
+<Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition/></Grid.RowDefinitions>
+<TextBlock Name="noteState" Text="Nota local" Foreground="#ACAEB9"/>
+<TextBox Grid.Row="1" Name="quickNote" AutomationProperties.Name="Nota rápida" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="8000" Background="#19191E" BorderThickness="0" Padding="8" Foreground="White" CaretBrush="White" VerticalScrollBarVisibility="Auto"/>
+</Grid>
+<StackPanel Name="statsView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center"/>
+<StackPanel Name="weatherView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+<DockPanel><Button Name="lookup" DockPanel.Dock="Right" Width="68" Height="30" Content="Buscar"/>
+<TextBox Name="city" AutomationProperties.Name="Ciudad" MaxLength="80" Margin="0,0,6,0" Padding="6" Background="#24242A" Foreground="White" CaretBrush="White" BorderThickness="0" ToolTip="Ciudad"/></DockPanel>
+<TextBlock Name="forecast" Text="Escribe una ciudad" TextWrapping="Wrap" TextAlignment="Center" FontSize="14" Height="62" Margin="0,10,0,0"/>
+<TextBlock Text="Consulta de ciudad · Open-Meteo" FontSize="11" Foreground="#ADAEB9" HorizontalAlignment="Center"/>
+</StackPanel>
 <StackPanel Name="lyricsView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
 <TextBlock Name="lyric" Height="58" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
 <TextBlock Name="nextLine" Height="23" Foreground="#ADAEB9" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -141,6 +154,7 @@
 </DockPanel>
 <UniformGrid Name="week" Rows="1" Height="55" Margin="0,10,0,7"/>
 <TextBlock Name="selectedDay" Foreground="#ADAEB9" FontSize="12" HorizontalAlignment="Center"/>
+<TextBox Name="dayEntry" MaxLength="200" Margin="0,3,0,0" Background="#232329" BorderThickness="0" Padding="5,3" Foreground="White" CaretBrush="White" FontSize="11" AutomationProperties.Name="Evento del día" ToolTip="Escribe el evento del día y pulsa Intro para guardar"/>
 </StackPanel>
 <Grid Name="filesView" Grid.Row="1" Margin="2,9,2,0" Visibility="Collapsed">
 <Border Background="#151519" CornerRadius="16" BorderBrush="#35353C" BorderThickness="1"/>
@@ -156,6 +170,7 @@
 <TextBlock Name="time" Text="25:00" FontWeight="Light" FontSize="42" HorizontalAlignment="Center"/>
 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
 <Button Name="start" Foreground="#141023" Width="102" Height="32" FontWeight="SemiBold">Iniciar</Button>
+<Button Name="minutes" Width="64" Height="32" Margin="6,0,0,0" ToolTip="Duración · inicia una sesión nueva">25 min</Button>
 <Button Name="reset" Width="34" Height="32" FontFamily="Segoe MDL2 Assets" Margin="6,0,0,0" ToolTip="Reiniciar">&#xE72C;</Button>
 </StackPanel></StackPanel>
 </Grid></Grid></StackPanel></Grid></Grid></Border>

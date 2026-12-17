@@ -13,8 +13,8 @@ partial class Isla {
     StackPanel panel;
     Forms.NotifyIcon tray;
     bool expanded, running;
-    const int duration = 1500;
-    double remaining = duration;
+    int duration = 1500;
+    double remaining = 1500;
     DateTime end;
     DispatcherTimer tick = new DispatcherTimer();
     [DllImport("user32.dll")]
@@ -52,12 +52,13 @@ partial class Isla {
                 running=false;
                 if(!Quiet) System.Media.SystemSounds.Exclamation.Play();
                 if (!concealed && !Quiet && window.IsVisible) {Widget(2);Expand(true);}
-                if (!concealed && !Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
+                if (!concealed && !Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los "+(duration/60)+" minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
             }
         }
         int seconds=(int)Math.Ceiling(remaining);
         string timer=String.Format("{0:00}:{1:00}",seconds/60,seconds%60);
         Get<TextBlock>("time").Text=timer;
+        Get<Button>("minutes").IsEnabled=!running;
         Get<TextBlock>("miniTime").Text=timer;
         ArrangeMinis();
         Get<Button>("start").Content=running?"Pausar":remaining==0?"Otra vez":remaining<duration?"Continuar":"Iniciar";
@@ -118,6 +119,7 @@ partial class Isla {
                     TestPanel();
                     TestWidgets();
                     TestPremium();
+                    TestHub();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");

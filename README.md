@@ -1,4 +1,10 @@
-# Isla 1.6
+# Isla 1.7
+
+Arrastra los iconos de las siete pestañas para ordenar los widgets. En Fecha, escribe un evento por día y pulsa Intro. Los días con evento llevan un punto. Notas guarda automáticamente una nota local. Los eventos y la nota se almacenan sin cifrar en el perfil de Windows.
+
+En Enfoque, pausa el temporizador y pulsa la duración para iniciar una sesión nueva de 5 a 90 minutos. Rendimiento consulta CPU, RAM y el motor de GPU con mayor uso mientras la vista está abierta. Clima envía la ciudad a [Open-Meteo](https://open-meteo.com/) al buscar y muestra la primera coincidencia.
+
+## Multimedia
 
 Desliza horizontalmente sobre la portada o el título para cambiar entre sesiones multimedia de Windows. El selector de salida muestra primero el dispositivo en uso. En los laterales, los controles de reproducción sustituyen a los accesos de Lectura y No molestar mientras hay una sesión multimedia. Ambos modos siguen disponibles en el panel.
 
