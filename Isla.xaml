@@ -127,14 +127,24 @@
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
 <Border CornerRadius="16" Background="#19FFFFFF"/>
-<Border Name="widgetMarker" HorizontalAlignment="Left" Margin="1.7,0,0,0" Width="32" Height="30" CornerRadius="15" Background="#305886"/>
+<Border Name="widgetMarker" HorizontalAlignment="Left" Margin="1,0,0,0" Width="29" Height="30" CornerRadius="15" Background="#305886"/>
 <UniformGrid Name="hubTabs" Rows="1">
 <Button Name="calendarTab" Width="60" FontSize="11" Height="29" Content="Fecha"/>
 <Button Name="filesTab" Width="60" FontSize="11" Height="29" Content="Bandeja"/>
 <Button Name="timerTab" Width="60" FontSize="11" Height="29" Content="Enfoque"/>
 <Button Name="lyricsTab" Width="58" FontSize="11" Height="29" Content="Letra"/>
-<Button Name="notesTab"/><Button Name="statsTab"/><Button Name="weatherTab"/>
+<Button Name="notesTab"/><Button Name="statsTab"/><Button Name="weatherTab"/><Button Name="usageTab"/>
 </UniformGrid>
+<StackPanel Name="usageView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center" Margin="3,0">
+<DockPanel Margin="0,0,0,5"><Button Name="refreshUsage" DockPanel.Dock="Right" Width="27" Height="23" FontFamily="Segoe MDL2 Assets" ToolTip="Volver a leer el registro local">&#xE72C;</Button>
+<TextBlock Text="ChatGPT · Codex" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+<TextBlock Name="shortLabel" FontSize="12"/>
+<ProgressBar Name="shortBar" Height="5" Background="#373842" BorderThickness="0" Margin="0,4,0,7"/>
+<TextBlock Name="longLabel" FontSize="12"/>
+<ProgressBar Name="longBar" Height="5" Background="#373842" BorderThickness="0" Margin="0,4,0,7"/>
+<TextBlock Name="usageTokens" FontSize="11" Foreground="#DBDBEC"/>
+<TextBlock Name="usageStamp" FontSize="11" Foreground="#AFB0BE" Margin="0,2,0,0"/>
+</StackPanel>
 <Grid Name="notesView" Grid.Row="1" Visibility="Collapsed" Margin="2,7">
 <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition/></Grid.RowDefinitions>
 <DockPanel><Button Name="noteList" DockPanel.Dock="Right" Width="64" Height="23" Content="Todas" ToolTip="Notas y portapapeles"/><Button Name="addNote" DockPanel.Dock="Right" Width="29" Height="23" Margin="0,0,5,0" Content="+" ToolTip="Nueva nota"/><TextBlock Name="noteState" Text="Nota local" Foreground="#ACAEB9" VerticalAlignment="Center"/></DockPanel>

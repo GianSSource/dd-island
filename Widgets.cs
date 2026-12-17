@@ -51,7 +51,7 @@ partial class Isla {
         UpdateGlow();
     }
     void Widget(int index) {
-        string[] names={"calendar","files","timer","lyrics","notes","stats","weather"};
+        string[] names={"calendar","files","timer","lyrics","notes","stats","weather","usage"};
         for(int i=0;i<names.Length;i++) {
             var tab=Get<Button>(names[i]+"Tab");
             tab.Background=Brushes.Transparent;

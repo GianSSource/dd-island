@@ -117,6 +117,7 @@ partial class Isla {
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Ocultar durante juegos",gameOption,"Detecta Direct3D exclusivo en esta pantalla. La chincheta mantiene la isla visible salvo que actives Ocultar en pantalla completa.");
+                Switch("Uso de IA en la cápsula",usageOption,"Muestra el porcentaje restante de la ventana corta de Codex en lugar de la fecha. La batería tiene prioridad.");
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:

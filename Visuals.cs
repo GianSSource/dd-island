@@ -56,7 +56,7 @@ partial class Isla {
     }
     Button activeTab;
     void MarkWidget() {
-        if(activeTab!=null && tabs!=null) SlideMarker(Get<Border>("widgetMarker"),tabs.Children.IndexOf(activeTab)*248.0/7,0);
+        if(activeTab!=null && tabs!=null) SlideMarker(Get<Border>("widgetMarker"),tabs.Children.IndexOf(activeTab)*248.0/tabs.Children.Count,0);
     }
     void IconButton(string id,string icon) {
         var b=Get<Button>(id);

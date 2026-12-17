@@ -25,13 +25,13 @@ partial class Isla {
     }
     void SetupHub() {
         tabs=Get<UniformGrid>("hubTabs");
-        string[] labels={"Fecha","Bandeja","Enfoque","Letra","Notas","Rendimiento","Clima"};
-        string[] glyphs={"calendar-days","folder","timer","music","sticky-note","activity","cloud-sun"};
+        string[] labels={"Fecha","Bandeja","Enfoque","Letra","Notas","Rendimiento","Clima","Uso de ChatGPT y Codex"};
+        string[] glyphs={"calendar-days","folder","timer","music","sticky-note","activity","cloud-sun","sparkles"};
         var original=new List<Button>();
         foreach(Button tab in tabs.Children) {
             int index=original.Count;
             original.Add(tab);
-            tab.Width=32;tab.Height=30;tab.FontSize=15;
+            tab.Width=29;tab.Height=30;tab.FontSize=15;
             tab.FontFamily=new System.Windows.Media.FontFamily("Segoe MDL2 Assets");
             tab.Content=Symbol(glyphs[index],16);tab.ToolTip=labels[index]+" · Arrastra para ordenar";
             System.Windows.Automation.AutomationProperties.SetName(tab,labels[index]);
@@ -42,7 +42,7 @@ partial class Isla {
             tab.PreviewMouseLeftButtonUp+=delegate(object s,MouseButtonEventArgs e){
                 Point end=e.GetPosition(tabs);
                 if(Math.Abs(end.X-start.X)<12 || end.Y<0 || end.Y>tabs.ActualHeight) return;
-                int slot=(int)Clamp(end.X*7/tabs.ActualWidth,0,6);
+                int slot=(int)Clamp(end.X*tabs.Children.Count/tabs.ActualWidth,0,tabs.Children.Count-1);
                 if(slot==tabs.Children.IndexOf(tab)) return;
                 e.Handled=true;tab.ReleaseMouseCapture();
                 tabs.Children.Remove(tab);tabs.Children.Insert(slot,tab);MarkWidget();
@@ -52,7 +52,8 @@ partial class Isla {
             };
         }
         string saved=Registry.GetValue(settings,"TabOrder","") as string;
-        if(saved!=null && saved.Length==7 && new HashSet<char>(saved).SetEquals("0123456")) {
+        if(saved!=null && saved.Length==7) saved+="7";
+        if(saved!=null && saved.Length==8 && new HashSet<char>(saved).SetEquals("01234567")) {
             tabs.Children.Clear();
             foreach(char c in saved) tabs.Children.Add(original[c-'0']);
         }
@@ -80,7 +81,7 @@ partial class Isla {
             Registry.SetValue(settings,EventKey(calendarDay),eventBox.Text.Trim());
             DrawWeek(calendarDay);eventBox.SelectAll();e.Handled=true;
         };
-        SetupStats();
+        SetupStats();SetupUsage();
     }
     static JsonMap Fetch(string url) {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
@@ -162,7 +163,7 @@ partial class Isla {
     }
     void TestHub() {
         int old=duration;double left=remaining;
-        if(tabs.Children.Count!=7) throw new Exception("Pestañas");
+        if(tabs.Children.Count!=8) throw new Exception("Pestañas");
         for(int i=4;i<=6;i++) {Widget(i);if(!Get<FrameworkElement>(new[]{"notesView","statsView","weatherView"}[i-4]).IsVisible) throw new Exception("Widget");}
         SetMinutes(45);
         if(duration!=2700 || remaining!=2700) throw new Exception("Pomodoro");

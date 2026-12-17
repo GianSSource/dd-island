@@ -1,0 +1,137 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Globalization;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Web.Script.Serialization;
+using Microsoft.Win32;
+
+partial class Isla {
+    public class LimitWindow {
+        public double? used_percent {get;set;}
+        public int window_minutes {get;set;}
+        public long resets_at {get;set;}
+        public DateTime Reset {get {return new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(resets_at);}}
+        public int? Available(DateTime now) {
+            if(!used_percent.HasValue || used_percent<0 || used_percent>100 || resets_at<=0 ||
+                resets_at>32503680000L || Reset<=now) return null;
+            return (int)Math.Floor(100-used_percent.Value);
+        }
+    }
+    public class Limits {
+        public string limit_id {get;set;}
+        public LimitWindow primary {get;set;}
+        public LimitWindow secondary {get;set;}
+    }
+    public class TokenSum {public long? total_tokens {get;set;}}
+    public class UsageInfo {public TokenSum total_token_usage {get;set;}}
+    public class Counts {
+        public string type {get;set;}
+        public Limits rate_limits {get;set;}
+        public UsageInfo info {get;set;}
+    }
+    public class UsageRecord {
+        public string timestamp {get;set;}
+        public string type {get;set;}
+        public Counts payload {get;set;}
+        public DateTime Captured;
+    }
+    static UsageRecord ParseUsage(string line) {
+        if(line.Length>32768 || !line.Contains("\"type\":\"token_count\"") || !line.StartsWith("{\"timestamp\":",StringComparison.Ordinal)) return null;
+        var record=new JavaScriptSerializer().Deserialize<UsageRecord>(line);
+        if(record.type!="event_msg" || record.payload==null || record.payload.type!="token_count" ||
+            !DateTime.TryParse(record.timestamp,CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out record.Captured)) return null;
+        var limits=record.payload.rate_limits;
+        if(limits!=null && limits.limit_id!=null && limits.limit_id!="codex") return null;
+        return record;
+    }
+    static UsageRecord LocalUsage() {
+        string root=Environment.GetEnvironmentVariable("CODEX_HOME");
+        if(String.IsNullOrEmpty(root)) root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex");
+        var dir=new DirectoryInfo(Path.Combine(root,"sessions"));
+        if(!dir.Exists) return null;
+        UsageRecord latest=null;
+        foreach(var file in dir.EnumerateFiles("rollout-*.jsonl",SearchOption.AllDirectories).OrderByDescending(x=>x.LastWriteTimeUtc).Take(4)) {
+            if(latest!=null && file.LastWriteTimeUtc<latest.Captured) break;
+            try {
+                using(var stream=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                    stream.Position=Math.Max(0,stream.Length-2097152);
+                    using(var reader=new StreamReader(stream)) {
+                        var rows=reader.ReadToEnd().Split('\n');
+                        for(int i=rows.Length-1;i>=0;i--) {
+                            UsageRecord candidate;
+                            try {candidate=ParseUsage(rows[i]);} catch(ArgumentException){continue;} catch(InvalidOperationException){continue;}
+                            if(candidate==null) continue;
+                            if(latest==null || candidate.Captured>latest.Captured) latest=candidate;
+                            break;
+                        }
+                    }
+                }
+            } catch(IOException) {}
+        }
+        return latest;
+    }
+    readonly MenuItem usageOption=new MenuItem{IsCheckable=true};
+    readonly DispatcherTimer usageClock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(60)};
+    bool readingUsage;
+    UsageRecord lastUsage;
+    string usageHint;
+    bool CompactUsage(bool battery) {
+        var power=Get<TextBlock>("power");
+        if(power.ToolTip!=null && (battery || expanded || !usageOption.IsChecked || lastUsage==null)) power.ToolTip=null;
+        if(battery || expanded || !usageOption.IsChecked || lastUsage==null) return false;
+        var limits=lastUsage.payload.rate_limits;
+        if(limits==null || limits.primary==null) {power.ToolTip=null;return false;}
+        var left=limits.primary.Available(DateTime.UtcNow);
+        if(!left.HasValue) {power.ToolTip=null;return false;}
+        power.Text="IA "+left+"%";
+        power.ToolTip=usageHint;
+        return true;
+    }
+    void SetupUsage() {
+        usageOption.IsChecked=(int)(Registry.GetValue(settings,"CompactUsage",1)??1)==1;
+        usageOption.Click+=delegate {Registry.SetValue(settings,"CompactUsage",usageOption.IsChecked?1:0);Update();};
+        Get<Button>("refreshUsage").Click+=delegate {RefreshUsage();};
+        usageClock.Tick+=delegate {RefreshUsage();};
+        window.Loaded+=delegate {usageClock.Start();RefreshUsage();};
+        window.Closed+=delegate {usageClock.Stop();};
+    }
+    string DrawLimit(string id,string fallback,LimitWindow limit) {
+        var bar=Get<ProgressBar>(id+"Bar");
+        int? left=limit==null?null:limit.Available(DateTime.UtcNow);
+        bar.Value=left??0;
+        bar.Foreground=Ink(left<=10?"#FF7984":left<=25?"#FFCA76":id=="short"?"#7DEAC6":"#B5A4FF");
+        string name=limit==null || limit.window_minutes<=0?fallback:limit.window_minutes==10080?"Semana":
+            limit.window_minutes%60==0?(limit.window_minutes/60)+" h":limit.window_minutes+" min";
+        string label=name+" · "+(left.HasValue?left+" % libre · ↻ "+limit.Reset.ToLocalTime().ToString("dd/MM HH:mm"):"Sin dato vigente");
+        Get<TextBlock>(id+"Label").Text=label;
+        return label;
+    }
+    async void RefreshUsage() {
+        if(readingUsage) return;
+        readingUsage=true;
+        try {lastUsage=await System.Threading.Tasks.Task.Run(()=>LocalUsage());}
+        catch(Exception) {lastUsage=null;}
+        finally {readingUsage=false;}
+        var payload=lastUsage==null?null:lastUsage.payload;
+        var limits=payload==null?null:payload.rate_limits;
+        string first=DrawLimit("short","Corto",limits==null?null:limits.primary);
+        string second=DrawLimit("long","Semanal",limits==null?null:limits.secondary);
+        var sum=payload==null || payload.info==null?null:payload.info.total_token_usage;
+        Get<TextBlock>("usageTokens").Text=sum==null || !sum.total_tokens.HasValue?"Tokens de sesión no disponibles":"Sesión · "+sum.total_tokens.Value.ToString("N0")+" tokens";
+        string stamp=lastUsage==null?"Sin registros locales de Codex":"Registro local · "+lastUsage.Captured.ToLocalTime().ToString("dd/MM HH:mm");
+        Get<TextBlock>("usageStamp").Text=stamp;
+        usageHint="Codex · Restante y reinicio\n"+first+"\n"+second+"\n"+stamp;
+        Get<StackPanel>("usageView").ToolTip=usageHint;
+    }
+    void TestUsage() {
+        var sample=new LimitWindow{resets_at=2000000000,used_percent=56};
+        if(sample.Available(sample.Reset.AddMinutes(-1))!=44 || sample.Available(sample.Reset)!=null) throw new Exception("Cuota de Codex");
+        sample.used_percent=null;
+        if(sample.Available(sample.Reset.AddMinutes(-1))!=null) throw new Exception("Cuota ausente");
+        Widget(7);
+        if(!Get<StackPanel>("usageView").IsVisible) throw new Exception("Widget de uso");
+        Widget(0);
+    }
+}

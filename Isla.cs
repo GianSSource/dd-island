@@ -67,6 +67,7 @@ partial class Isla {
         var p=Forms.SystemInformation.PowerStatus;
         bool battery=(p.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery)==0 && p.BatteryLifePercent>=0 && p.BatteryLifePercent<=1;
         Battery(battery,p);
+        if(CompactUsage(battery)) return;
         Get<TextBlock>("power").Text=battery?((p.PowerLineStatus==Forms.PowerLineStatus.Online?"⚡ ":"")+p.BatteryLifePercent.ToString("P0")):DateTime.Now.ToString("dd/MM");
     }
     void ToggleTimer() {
@@ -120,7 +121,7 @@ partial class Isla {
                     TestPanel();
                     TestWidgets();
                     TestPremium();
-                    TestHub();TestProductivity();
+                    TestUsage();TestHub();TestProductivity();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");

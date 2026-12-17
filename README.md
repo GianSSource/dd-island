@@ -1,4 +1,10 @@
-# Isla 2.2
+# Isla 2.2.1
+
+En la isla ampliada, abre la pestaña de destellos para ver el porcentaje restante de las ventanas de Codex y la fecha y hora local de reinicio (↻). Los tokens son el total acumulado de la última sesión local detectada, no un saldo. En General puedes ocultar el porcentaje de la cápsula. La batería y los avisos de privacidad tienen prioridad.
+
+Isla revisa cada minuto los últimos registros token_count en CODEX_HOME/sessions o .codex/sessions del usuario. No requiere claves ni transmite datos. El botón de actualización vuelve a leer el registro local. La hora del registro indica su antigüedad. La información puede retrasarse, corresponder a la cuenta usada anteriormente en Codex o no estar disponible. Los porcentajes vencidos se ocultan.
+
+## Actividad
 
 En **General**, la detección de juegos utiliza la señal de Direct3D exclusivo de Windows en la pantalla de la isla. Para juegos sin bordes puedes usar también la ocultación en pantalla completa. La chincheta conserva su prioridad sobre la detección de juegos.
 
