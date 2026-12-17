@@ -13,3 +13,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 El script genera Isla.exe con la interfaz XAML integrada.
+
+## Opciones de escritorio
+
+En Windows 10 1809 o posterior, pasa el cursor sobre la cápsula para abrirla. Al retirarlo se contrae automáticamente. Con clic derecho puedes desactivar esta función, elegir entre tres posiciones superiores, tres tamaños y tres colores, o activar el inicio con Windows para el usuario actual. Las preferencias se guardan en el registro del usuario. Si mueves el ejecutable, desactiva y vuelve a activar el inicio automático desde la nueva ubicación.
+
+La vista ampliada muestra título, artista y portada cuando el reproductor comparte esos datos con Windows. Los botones multimedia siguen funcionando sin metadatos.
+
+Para probar la carga de la interfaz, el temporizador y el acceso al administrador multimedia, ejecuta en PowerShell:
+
+```powershell
+(Start-Process .\Isla.exe -ArgumentList '--test' -Wait -PassThru).ExitCode
+```
+
+El código 0 indica que la prueba pasó.

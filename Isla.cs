@@ -7,7 +7,7 @@ using System.Windows.Markup;
 using System.Runtime.InteropServices;
 using Forms = System.Windows.Forms;
 
-class Isla {
+partial class Isla {
     Window window;
     Border pill;
     StackPanel panel;
@@ -32,7 +32,7 @@ class Isla {
     void Position() {
         Rect area = SystemParameters.WorkArea;
         window.Top = area.Top;
-        window.Left = area.Left + (area.Width-window.Width)/2;
+        window.Left = area.Left + (area.Width-window.Width)*alignment/2;
     }
     void Expand(bool open) {
         expanded = open;
@@ -40,7 +40,7 @@ class Isla {
         var ease = new CubicEase { EasingMode=EasingMode.EaseOut };
         var span = TimeSpan.FromMilliseconds(245);
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(open?352:184,span){EasingFunction=ease});
-        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?190:42,span){EasingFunction=ease});
+        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?(hasTrack?246:190):42,span){EasingFunction=ease});
         panel.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,span));
         Update();
     }
@@ -80,7 +80,7 @@ class Isla {
         pill=Get<Border>("pill");
         panel=Get<StackPanel>("panel");
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
-            if(!e.Handled) Expand(!expanded);
+            if(!e.Handled) { hoverTimer.Stop(); Expand(!expanded); }
         };
         window.Deactivated += delegate { if(expanded) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
@@ -92,12 +92,25 @@ class Isla {
         var app=new Application();
         Init();
         if(test) {
-            Expand(true); ToggleTimer(); ToggleTimer();
-            window.Measure(new Size(390,228));
-            window.Arrange(new Rect(0,0,390,228));
-            return !running && remaining>0 && expanded ? 0 : 1;
+            Configure(new ContextMenu()); Expand(true); ToggleTimer(); ToggleTimer();
+            window.Measure(new Size(390,280));
+            window.Arrange(new Rect(0,0,390,280));
+            Track(true);
+            if(!(window.FindName("cover") is System.Windows.Media.ImageBrush)) return 3;
+            var timeout=new DispatcherTimer {Interval=TimeSpan.FromSeconds(8)};
+            timeout.Tick+=delegate {app.Shutdown(4);};
+            timeout.Start();
+            window.Dispatcher.BeginInvoke(new Action(async delegate {
+                try {
+                    var media=await Read(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
+                    media.GetCurrentSession();
+                    app.Shutdown(!running && remaining>0 && expanded ? 0 : 1);
+                } catch(Exception e) {System.IO.File.WriteAllText("test-error.txt",e.ToString()); app.Shutdown(5);}
+            }));
+            return app.Run();
         }
         var menu=new ContextMenu();
+        Configure(menu);
         var hide=new MenuItem{Header="Ocultar en la bandeja"};
         hide.Click+=delegate {window.Hide();};
         var quit=new MenuItem{Header="Salir"};
@@ -112,10 +125,10 @@ class Isla {
             tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
             tray.Visible=true;
             tick.Interval=TimeSpan.FromMilliseconds(500);
-            tick.Tick+=delegate {Update();};
+            tick.Tick+=delegate {Update(); if (++poll % 4 == 0) RefreshMedia();};
             tick.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
-            Show();
+            Show(); RefreshMedia();
             return app.Run(window);
         }
     }
