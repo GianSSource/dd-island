@@ -30,6 +30,8 @@ class OutputAudio {
     interface Volume {
         void Register();void Unregister();void Count();void SetDb();
         void Set(float value,IntPtr context);void GetDb();void Get(out float value);
+        void SetChannelDb();void SetChannelScalar();void GetChannelDb();void GetChannelScalar();
+        void SetMute();void GetMute([MarshalAs(UnmanagedType.Bool)]out bool muted);
     }
     [ComImport,Guid("F8679F50-850A-41CF-9C72-430F290290C8"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface Policy {
@@ -56,6 +58,22 @@ class OutputAudio {
             iid=typeof(Meter).GUID;
             d.Activate(ref iid,23,IntPtr.Zero,out v); meter=(Meter)v;
         } catch(COMException) {current=null;volume=null;meter=null;}
+    }
+    public static bool? MicMuted() {
+        Devices catalog=null;Device input=null;object endpoint=null;
+        try {
+            catalog=(Devices)Create("BCDE0395-E52F-467C-8E3D-C4579291692E");
+            catalog.Default(1,1,out input);
+            Guid iid=typeof(Volume).GUID;
+            input.Activate(ref iid,23,IntPtr.Zero,out endpoint);
+            bool muted;((Volume)endpoint).GetMute(out muted);
+            return muted;
+        } catch(COMException) {return null;}
+        finally {
+            if(endpoint!=null) Marshal.ReleaseComObject(endpoint);
+            if(input!=null) Marshal.ReleaseComObject(input);
+            if(catalog!=null) Marshal.ReleaseComObject(catalog);
+        }
     }
     public float Peak() {
         float level=0;

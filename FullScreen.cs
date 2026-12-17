@@ -92,12 +92,13 @@ partial class Isla {
     }
     void CheckFullscreen() {
         if(prepared || !window.IsVisible || popup.IsOpen || shelfMenu || pill.ContextMenu==null || pill.ContextMenu.IsOpen) return;
-        if(!autoHide && !smartHide) {Conceal(false);return;}
+        if(!autoHide && !smartHide && !gameOption.IsChecked) {Conceal(false);return;}
         var own=new WindowInteropHelper(window).Handle;
         Bounds rect,host;bool full;
         if(!ExternalBounds(own,out rect,out full) || !GetWindowRect(own,out host)) {
             edgeSince=DateTime.MinValue;Conceal(false);return;
         }
+        if(gameOption.IsChecked && !pinned && full && ExclusiveGame()) {Conceal(true);return;}
         var footprint=Footprint(host);
         var mouse=Forms.Cursor.Position;
         bool edge=mouse.Y>=host.top && mouse.Y<host.top+6 && mouse.X>=footprint.left && mouse.X<footprint.right;

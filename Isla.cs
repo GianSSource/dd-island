@@ -116,6 +116,7 @@ partial class Isla {
                     TestModes();
                     await TestMotion();
                     TestBadges();
+                    TestActivity();
                     TestPanel();
                     TestWidgets();
                     TestPremium();
@@ -183,6 +184,7 @@ partial class Isla {
         SetupFullscreen(menu);
         AlertMenu(menu);
         NotificationMenu(menu);
+        SetupActivity();
         SetupProfiles(menu);
         SetupPanel(menu);
         StartAlerts();

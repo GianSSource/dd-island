@@ -36,8 +36,8 @@ partial class Isla {
         Get<Grid>("header").Visibility=Visibility.Visible;
         ResizeIsland();
     }
-    bool Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null,bool preview=false) {
-        if(Quiet || (!fromApp && !alerts) || !window.IsVisible) return false;
+    bool Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null,bool preview=false,bool activity=false) {
+        if(Quiet || (!fromApp && !activity && !alerts) || !window.IsVisible) return false;
         if(!preview && glyph!="\uE81C") RecordAlert(title,icon);
         if(concealed) return false;
         ResetBadges();
@@ -189,6 +189,8 @@ partial class Isla {
             entry.Click+=delegate {show();};
             preview.Items.Add(entry);
         };
+        add("Videollamada",()=>ActivityNotice("\uE714","Posible videollamada","Cámara y micro",Brushes.Aquamarine));
+        add("Archivo copiado",()=>ActivityNotice("\uE8C8","Archivo copiado","Portapapeles",Brushes.Plum));
         add("Cargador conectado",()=>PowerNotice(true,63,false,true));
         add("Usando batería",()=>PowerNotice(false,62,false,true));
         add("Batería baja",()=>PowerNotice(false,15,true,true));

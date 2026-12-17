@@ -174,6 +174,7 @@ partial class Isla {
                     else {
                         var files=new System.Collections.Specialized.StringCollection();
                         files.Add(path);Clipboard.SetFileDropList(files);
+                        CopyActivity("Portapapeles");
                     }
                 } catch(Exception ex) {MessageBox.Show(ex.Message,"Isla");}
             };
@@ -192,7 +193,8 @@ partial class Isla {
             item.PreviewMouseMove+=delegate(object sender,MouseEventArgs e) {
                 if(e.LeftButton!=MouseButtonState.Pressed || !item.IsMouseCaptured || (e.GetPosition(item)-start).Length<6) return;
                 item.ReleaseMouseCapture();
-                DragDrop.DoDragDrop(item,new DataObject(DataFormats.FileDrop,new string[]{path}),DragDropEffects.Copy);
+                if(DragDrop.DoDragDrop(item,new DataObject(DataFormats.FileDrop,new string[]{path}),DragDropEffects.Copy)==DragDropEffects.Copy)
+                    CopyActivity("Enviado al destino");
             };
             row.Children.Add(item);shelf.Children.Add(row);
         }

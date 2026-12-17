@@ -68,6 +68,7 @@ partial class Isla {
     void ModeLayout() {
         bool small=reading && !expanded;
         RefreshMini();
+
         if(Quiet && volumeHud!=null) volumeHud.Hide();
         Get<StackPanel>("modeButtons").Visibility=expanded?Visibility.Visible:Visibility.Collapsed;
         Get<StackPanel>("wave").Visibility=expanded || reading?Visibility.Collapsed:Visibility.Visible;
@@ -80,6 +81,7 @@ partial class Isla {
         Get<StackPanel>("clockGroup").HorizontalAlignment=small?HorizontalAlignment.Center:HorizontalAlignment.Left;
         Get<Grid>("header").Height=small?32:40;
         Get<TextBlock>("clock").Foreground=small?Brushes.Wheat:Brushes.White;
+        LayoutActivity();
         pill.Opacity=small?0.86:1;
         if(small || concealed) pulse.Stop(); else pulse.Start();
     }

@@ -1,4 +1,12 @@
-# Isla 2.1
+# Isla 2.2
+
+En **General**, la detección de juegos utiliza la señal de Direct3D exclusivo de Windows en la pantalla de la isla. Para juegos sin bordes puedes usar también la ocultación en pantalla completa. La chincheta conserva su prioridad sobre la detección de juegos.
+
+En **Avisos** se pueden activar o desactivar los cambios de USB y Wi-Fi, las copias desde la bandeja y los indicadores de micrófono y cámara. Las copias indican envío al portapapeles o aceptación del arrastre por el destino, sin medir el progreso de la transferencia.
+
+Micrófono y cámara están desactivados inicialmente. La detección consulta cada tres segundos las marcas de uso de Windows y el silencio del micrófono predeterminado. No captura audio ni video. Si una misma aplicación usa ambos dispositivos, se indica una posible videollamada. Puede haber falsos positivos, retrasos o aplicaciones no detectadas. El silencio dentro de una aplicación puede diferir del silencio del dispositivo.
+
+## Interfaz
 
 El panel incorpora navegación y selectores con iconos, indicadores animados y controles deslizantes con valores flotantes. En **Apariencia → Color** elige el acento para la navegación, el tema activo y los controles. Los interruptores conservan el azul de activación.
 

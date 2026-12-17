@@ -62,6 +62,7 @@
 <Button Name="gear" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0" ToolTip="Panel de Isla">&#xE713;</Button>
 <Button Name="book" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15">&#xE736;</Button>
 </StackPanel>
+<TextBlock Name="activityMark" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,100,0" Visibility="Collapsed"/>
 <TextBlock Name="power" Foreground="#82EFC6" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
 </Grid>
 <Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">

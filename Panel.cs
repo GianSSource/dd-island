@@ -95,7 +95,7 @@ partial class Isla {
     }
     void RenderSection() {
         if(dashboard==null) return;
-        resultsBox=null;
+        resultsBox=null;wifiState=null;
         body.Children.Clear();
         UI<ScrollViewer>("scroll").ScrollToTop();
         UI<TextBlock>("pageTitle").Text=pages[section];
@@ -116,6 +116,7 @@ partial class Isla {
                 Switch("Ocultación inteligente",smartOption,pinned && smartHide?"En pausa hasta que desfijes la isla.":"Si tapa la ventana activa, se oculta. Acerca el cursor al borde de anclaje o a su ubicación libre para verla.");
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
+                Switch("Ocultar durante juegos",gameOption,"Detecta Direct3D exclusivo en esta pantalla. La chincheta mantiene la isla visible salvo que actives Ocultar en pantalla completa.");
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
@@ -143,6 +144,13 @@ partial class Isla {
                 Switch("Notificaciones de Windows",enabledItem,notificationStatus.Header.ToString());
                 Switch("Mostrar títulos",titleItem);
                 Switch("Bluetooth y batería",alertOption);
+                Switch("Micrófono y cámara",privacyOption,"Usa los estados de Windows. El silencio de cada aplicación puede ser distinto.");
+                Switch("Conexiones USB",usbOption);
+                Switch("Conexión Wi-Fi",wifiOption);
+                wifiState=new TextBlock{Foreground=Ink("#BABBC6"),FontSize=12,Margin=new Thickness(0,4,0,0)};
+                ((StackPanel)((Border)body.Children[body.Children.Count-1]).Child).Children.Add(wifiState);
+                UpdateWifiState();
+                Switch("Copias de la bandeja",copyOption);
                 Switch("Contadores de mensajería",counterOption);
                 Switch("Extensión web",webToggle);break;
             case 4: RenderHistory();break;
