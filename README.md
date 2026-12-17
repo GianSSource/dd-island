@@ -1,4 +1,12 @@
-# Isla 1.5
+# Isla 1.6
+
+Desliza horizontalmente sobre la portada o el título para cambiar entre sesiones multimedia de Windows. El selector de salida muestra primero el dispositivo en uso. En los laterales, los controles de reproducción sustituyen a los accesos de Lectura y No molestar mientras hay una sesión multimedia. Ambos modos siguen disponibles en el panel.
+
+Activa **Color de la portada** para teñir el fondo del reproductor. Las barras representan el nivel reciente de la salida de audio del sistema.
+
+En **Letra → Buscar en LRCLIB**, Isla envía el título y el artista a [LRCLIB](https://lrclib.net/docs) solo al pulsar el botón. Se necesita una versión con marcas de tiempo y una posición de reproducción disponible. La letra se descarta al cambiar de canción.
+
+## Movimiento
 
 En **Panel → Apariencia → Animaciones**, elige **No**, **Suave**, **Normal** o **Rápida**. La velocidad normal es la predeterminada. Si Windows tiene desactivadas las animaciones, las transiciones de la isla son inmediatas. El ajuste afecta a la apertura, la forma, los controles, las portadas y los avisos.
 

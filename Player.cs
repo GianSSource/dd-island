@@ -30,7 +30,7 @@ partial class Isla {
     }
     void Accent(Brush value) {
         if(albumItem!=null && albumItem.IsChecked && albumAccent!=null) value=albumAccent;
-        accent=value;
+        accent=value;TintMedia();
         UpdateGlow();
         Get<Slider>("seek").Foreground=value;
         Get<Button>("start").Background=Get<TextBlock>("label").Foreground=Get<TextBlock>("power").Foreground=value;
@@ -134,6 +134,7 @@ partial class Isla {
     }
     void Progress() {
         if(!dragging && !keyboardSeek) seek.Value=Math.Min(length,Math.Max(0,position+(DateTime.UtcNow-sampled).TotalSeconds*rate));
+        SyncLyrics();
         Get<TextBlock>("elapsed").Text=Stamp(seek.Value);
         Get<TextBlock>("total").Text=DateTime.UtcNow<noticeUntil?seekNotice:length>0?Stamp(length):"En vivo";
     }
@@ -229,6 +230,7 @@ partial class Isla {
             ((Border)bars[0]).Height=2+18*Math.Sqrt(Math.Max(0,level));
             if(frame%3==0) CheckVolumeHud();
             if(!expanded) return;
+            UpdateMeter(level);
             if(hasTrack) Progress();
             if(frame%4==0 && !volume.IsMouseCaptureWithin) {
                 double v=audio.Level; syncing=true;

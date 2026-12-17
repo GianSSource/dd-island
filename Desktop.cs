@@ -55,7 +55,7 @@ partial class Isla {
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
-        Choice(menu,"Motion","Animaciones",new[]{"No","Suave","Normal","Rápida"},i=>{motion=i;},2);
+        Choice(menu,"Motion","Animaciones",new[]{"No","Suave","Normal","Rápida"},i=>{motion=i;SideMusic();},2);
         Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},SelectShape,0);
         PlacementMenu(menu);
         ConfigureHud(menu);
@@ -85,7 +85,7 @@ partial class Isla {
     void Track(bool visible) {
         if(!visible) {albumAccent=null;Accent(theme);}
         if(visible==hasTrack) return;
-        hasTrack=visible;
+        hasTrack=visible;SideMusic();if(!visible) ResetLyrics();
         Get<DockPanel>("timeline").Visibility=Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
         Get<TextBlock>("idle").Visibility=visible?Visibility.Collapsed:Visibility.Visible;
         if(!visible) {((ImageBrush)window.FindName("cover")).ImageSource=null;SetMini(null);}
@@ -113,6 +113,7 @@ partial class Isla {
             var playback=session==null?null:session.GetPlaybackInfo();
             playing=playback!=null && playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             Get<Button>("play").Content=playing?"\uE769":"\uE768";
+            Get<Button>("sidePlay").Content=Get<Button>("play").Content;
             if(session==null) {Track(false);lastTrack=null;return;}
             var info=await Read(session.TryGetMediaPropertiesAsync());
             if(active!=session) return;
@@ -123,7 +124,7 @@ partial class Isla {
             if(lastTrack!=id) CancelSeek();
             Timeline(session);
             if(lastTrack==id) return;
-            lastTrack=id;
+            lastTrack=id;ResetLyrics();
             if(expanded) Reveal(Get<Grid>("track"),0,9);
             else if(!VerticalSide) MoveScale(Get<StackPanel>("wave"),new Point(.5,.5),1,.4,320);
             Get<TextBlock>("song").Text=info.Title;

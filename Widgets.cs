@@ -51,7 +51,7 @@ partial class Isla {
         UpdateGlow();
     }
     void Widget(int index) {
-        string[] names={"calendar","files","timer"};
+        string[] names={"calendar","files","timer","lyrics"};
         for(int i=0;i<names.Length;i++) {
             var tab=Get<Button>(names[i]+"Tab");
             tab.Background=index==i?Ink("#303037"):Brushes.Transparent;
@@ -144,6 +144,7 @@ partial class Isla {
                 LevelWheel(sender,e);
         };
         SetupVolumeHud();
+        SetupPremium();
     }
     void DrawShelf() {
         Get<TextBlock>("miniCount").Text=shelfFiles.Count>99?"99+":shelfFiles.Count.ToString();
@@ -151,7 +152,7 @@ partial class Isla {
         var shelf=Get<StackPanel>("shelf");
         shelf.Children.Clear();
         Get<StackPanel>("emptyShelf").Visibility=shelfFiles.Count==0?Visibility.Visible:Visibility.Collapsed;
-        Get<Button>("filesTab").Content=shelfFiles.Count==0?"Bandeja":"Bandeja · "+shelfFiles.Count;
+        Get<Button>("filesTab").Content=shelfFiles.Count==0?"Bandeja":"Arch. "+shelfFiles.Count;
         foreach(string path in shelfFiles) {
             var row=new DockPanel{Margin=new Thickness(0,1,0,2)};
             var remove=new Button{Content="×",Width=25,Height=25,FontSize=16,ToolTip="Quitar de la bandeja"};

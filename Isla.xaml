@@ -37,6 +37,11 @@
 <TextBlock Name="sideSound" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12"/>
 </Grid>
 <StackPanel Name="sideTools" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+<StackPanel Name="sideMusic" Visibility="Collapsed">
+<Button Name="sidePrev" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Anterior">&#xE892;</Button>
+<Button Name="sidePlay" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Reproducir o pausar">&#xE768;</Button>
+<Button Name="sideNext" Background="Transparent" FontFamily="Segoe MDL2 Assets" ToolTip="Siguiente">&#xE893;</Button>
+</StackPanel>
 <Button Name="sideMoon" Background="Transparent" Foreground="#9384FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="No molestar">&#xE708;</Button>
 <Button Name="sideOpen" Background="Transparent" Foreground="#E180FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="Abrir isla">&#xE8D6;</Button>
 <Button Name="sideBook" Background="Transparent" Foreground="#60DBEF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="Modo lectura">&#xE736;</Button>
@@ -83,12 +88,14 @@
 <Grid.ColumnDefinitions><ColumnDefinition Width="286"/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
 <Border Grid.Column="1" Background="#29292D" Width="1" Margin="0,4,0,5"/>
 <StackPanel>
-<Grid Name="mediaRow" Height="64">
+<Grid Name="mediaRow" Height="64" Background="Transparent" ToolTip="Desliza para cambiar de reproductor">
+<Border Name="albumTint" Margin="-9,-6,-6,-4" CornerRadius="16"/>
+<StackPanel Name="meterBars" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"/>
 <Border Width="64" HorizontalAlignment="Left" CornerRadius="14" Background="#25252E">
 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#BBB9CC">&#xE8D6;</TextBlock></Border>
 <Border Name="albumArt" Width="64" HorizontalAlignment="Left" CornerRadius="14"><Border.Background><ImageBrush x:Name="cover" Stretch="UniformToFill"/></Border.Background></Border>
 <TextBlock Name="idle" Margin="77,0,0,0" VerticalAlignment="Center" Foreground="#B5B5C1" FontSize="14">Sin reproducción</TextBlock>
-<Grid Name="track" Visibility="Collapsed" Margin="77,0,0,0">
+<Grid Name="track" Visibility="Collapsed" Margin="77,0,42,0">
 <StackPanel VerticalAlignment="Center">
 <TextBlock Name="song" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="16"/>
 <TextBlock Name="artist" TextTrimming="CharacterEllipsis" Foreground="#B9B9C2" Margin="0,2,0,0" FontSize="13"/>
@@ -115,10 +122,16 @@
 <Grid Grid.Column="2" Name="widgets" Background="Transparent">
 <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition/></Grid.RowDefinitions>
 <UniformGrid Rows="1">
-<Button Name="calendarTab" Width="78" Height="29" Content="Fecha"/>
-<Button Name="filesTab" Width="78" Height="29" Content="Bandeja"/>
-<Button Name="timerTab" Width="78" Height="29" Content="Enfoque"/>
+<Button Name="calendarTab" Width="60" FontSize="11" Height="29" Content="Fecha"/>
+<Button Name="filesTab" Width="60" FontSize="11" Height="29" Content="Bandeja"/>
+<Button Name="timerTab" Width="60" FontSize="11" Height="29" Content="Enfoque"/>
+<Button Name="lyricsTab" Width="58" FontSize="11" Height="29" Content="Letra"/>
 </UniformGrid>
+<StackPanel Name="lyricsView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+<TextBlock Name="lyric" Height="58" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+<TextBlock Name="nextLine" Height="23" Foreground="#ADAEB9" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+<Button Name="findLyrics" Width="158" Height="30" Content="Buscar en LRCLIB" ToolTip="Envía título y artista a LRCLIB"/>
+</StackPanel>
 <StackPanel Name="calendarView" Grid.Row="1" Margin="4,12,4,0">
 <DockPanel>
 <Button Name="today" Width="40" Height="25" Background="#222229" DockPanel.Dock="Right" Content="Hoy"/>

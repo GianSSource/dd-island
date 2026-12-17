@@ -79,14 +79,14 @@ class OutputAudio {
             string title;
             try {title=name.kind==31?Marshal.PtrToStringUni(name.ptr):id;}
             finally {PropVariantClear(ref name);}
-            var item=new MenuItem{Header=title,IsChecked=id==current};
+            var item=new MenuItem{Header=id==current?"En uso · "+title:title,IsChecked=id==current,ToolTip=title};
             item.Click+=delegate {
                 try {
                     var policy=(Policy)Create("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9");
                     policy.Select(id,1); policy.Select(id,0); Connect();
                 } catch(Exception) {System.Diagnostics.Process.Start("ms-settings:sound");}
             };
-            menu.Items.Add(item);
+            if(id==current) menu.Items.Insert(0,item); else menu.Items.Add(item);
         }
     }
 }
