@@ -27,3 +27,11 @@ Para probar la carga de la interfaz, el temporizador y el acceso al administrado
 ```
 
 El código 0 indica que la prueba pasó.
+
+## Reproducción y audio
+
+El menú inferior izquierdo permite seguir la sesión que Windows considera activa o elegir una sesión específica. Al desaparecer la sesión elegida, Isla vuelve al modo automático. El avance depende de los datos y permisos del reproductor. Si no permite buscar, la barra queda desactivada. Los colores se adaptan a la portada cuando está disponible.
+
+Las seis barras muestran el historial reciente del nivel de pico de la salida predeterminada, sin guardar audio. El volumen y el menú de salida afectan a Windows en general. Las aplicaciones que tienen una salida fija pueden seguir usando su dispositivo propio. Si el cambio directo no está disponible, usa Ajustes de sonido desde el mismo menú.
+
+La prueba también comprueba las salidas, la lectura del volumen y las sesiones disponibles. Requiere una salida activa y, si hay reproducción, un título accesible. Guarda los recuentos en isla-test.log.

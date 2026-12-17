@@ -40,7 +40,7 @@ partial class Isla {
         var ease = new CubicEase { EasingMode=EasingMode.EaseOut };
         var span = TimeSpan.FromMilliseconds(245);
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(open?352:184,span){EasingFunction=ease});
-        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?(hasTrack?246:190):42,span){EasingFunction=ease});
+        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?(hasTrack?352:265):42,span){EasingFunction=ease});
         panel.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,span));
         Update();
     }
@@ -80,12 +80,12 @@ partial class Isla {
         pill=Get<Border>("pill");
         panel=Get<StackPanel>("panel");
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
-            if(!e.Handled) { hoverTimer.Stop(); Expand(!expanded); }
+            if(!e.Handled && !InControl(e.OriginalSource)) { hoverTimer.Stop(); Expand(!expanded); }
         };
-        window.Deactivated += delegate { if(expanded) Expand(false); };
+        window.Deactivated += delegate { if(expanded && !popup.IsOpen) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
         Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
-        Media("down",174); Media("up",175); Media("prev",177); Media("next",176); Media("play",179);
+        Media("down",174); Media("up",175); SetupPlayer();
         Update();
     }
     int Run(bool test) {
@@ -93,8 +93,8 @@ partial class Isla {
         Init();
         if(test) {
             Configure(new ContextMenu()); Expand(true); ToggleTimer(); ToggleTimer();
-            window.Measure(new Size(390,280));
-            window.Arrange(new Rect(0,0,390,280));
+            window.Measure(new Size(390,404));
+            window.Arrange(new Rect(0,0,390,404));
             Track(true);
             if(!(window.FindName("cover") is System.Windows.Media.ImageBrush)) return 3;
             var timeout=new DispatcherTimer {Interval=TimeSpan.FromSeconds(8)};
@@ -103,7 +103,17 @@ partial class Isla {
             window.Dispatcher.BeginInvoke(new Action(async delegate {
                 try {
                     var media=await Read(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
-                    media.GetCurrentSession();
+                    media.GetCurrentSession(); manager=media; ListPlayers(); audio.Connect(); var devices=new ContextMenu(); audio.Populate(devices); audio.Peak();
+                    if(Get<StackPanel>("wave").Children.Count!=6) throw new Exception("Medidor ausente");
+                    if(devices.Items.Count==0) throw new Exception("No hay salidas");
+                    foreach(var candidate in manager.GetSessions()) {
+                        selected=candidate;
+                        if(Resolve()!=candidate) throw new Exception("Selección inestable");
+                    }
+                    selected=null;
+                    var session=Resolve();
+                    if(session!=null) { Timeline(session); await LoadMedia(); if(!hasTrack || lastTrack==null || Get<TextBlock>("song").Text.Length==0) throw new Exception("Faltan metadatos"); }
+                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)); if(audio.Level<0) throw new Exception("Audio no disponible");
                     app.Shutdown(!running && remaining>0 && expanded ? 0 : 1);
                 } catch(Exception e) {System.IO.File.WriteAllText("test-error.txt",e.ToString()); app.Shutdown(5);}
             }));
@@ -128,7 +138,7 @@ partial class Isla {
             tick.Tick+=delegate {Update(); if (++poll % 4 == 0) RefreshMedia();};
             tick.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
-            Show(); RefreshMedia();
+            Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
             return app.Run(window);
         }
     }

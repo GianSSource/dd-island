@@ -39,7 +39,7 @@ partial class Isla {
         menu.Items.Add(hover);
         hoverTimer.Tick+=delegate {
             hoverTimer.Stop();
-            if(hover.IsChecked && !menu.IsOpen && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
+            if(hover.IsChecked && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
         };
         Action delay=delegate {
             hoverTimer.Stop();
@@ -48,16 +48,16 @@ partial class Isla {
         };
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
-        menu.Closed+=delegate {delay();};
+        popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
         Choice(menu,"Position","Posición",new[]{"Izquierda","Centro","Derecha"},i=>{alignment=i; Position();},1);
         Choice(menu,"Scale","Tamaño",new[]{"Pequeño","Normal","Grande"},i=>{
             double size=0.85+i*0.15;
             pill.LayoutTransform=new ScaleTransform(size,size);
-            window.Width=390*size; window.Height=280*size; Position();
+            window.Width=390*size; window.Height=404*size; Position();
         },1);
         Choice(menu,"Color","Color",new[]{"Lavanda","Menta","Durazno"},i=>{
             var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(new[]{"#C5B8FF","#82EFC6","#FFB899"}[i]));
-            Get<Button>("start").Background=Get<TextBlock>("label").Foreground=Get<TextBlock>("power").Foreground=brush;
+            theme=brush; Accent(brush);
         },0);
         var auto=new MenuItem{Header="Iniciar con Windows",IsCheckable=true,IsChecked=Registry.GetValue(startup,"DDIsland",null)!=null};
         auto.Click+=delegate {
@@ -71,9 +71,10 @@ partial class Isla {
     }
     string FormsPath() {return System.Reflection.Assembly.GetExecutingAssembly().Location;}
     void Track(bool visible) {
+        if(!visible) Accent(theme);
         if(visible==hasTrack) return;
         hasTrack=visible;
-        Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+        Get<DockPanel>("timeline").Visibility=Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
         if(expanded) Expand(true);
     }
     static System.Threading.Tasks.Task<T> Read<T>(Windows.Foundation.IAsyncOperation<T> op) {
@@ -84,17 +85,23 @@ partial class Isla {
         };
         return result.Task;
     }
-    async void RefreshMedia() {
+    async void RefreshMedia() {await LoadMedia();}
+    async System.Threading.Tasks.Task LoadMedia() {
         if(busy) return;
         busy=true;
         try {
             if(manager==null) manager=await Read(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
-            var session=manager.GetCurrentSession();
-            bool playing=session!=null && session.GetPlaybackInfo().PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var session=Resolve();
+            active=session;
+            Get<TextBlock>("source").Text=selected==null?(session==null?"Automático ▾":"Auto · "+SourceName(session)+" ▾"):SourceName(session)+" ▾";
+            var playback=session==null?null:session.GetPlaybackInfo();
+            playing=playback!=null && playback.PlaybackStatus==GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             Get<Button>("play").Content=playing?"\uE769":"\uE768";
             if(session==null) {Track(false);lastTrack=null;return;}
             var info=await Read(session.TryGetMediaPropertiesAsync());
-            Track(info!=null && !String.IsNullOrWhiteSpace(info.Title));
+            if(active!=session) return;
+            Track(info!=null);
+            if(hasTrack) Timeline(session);
             if(!hasTrack) {lastTrack=null;return;}
             string id=session.SourceAppUserModelId+"|"+info.Title+"|"+info.Artist;
             if(lastTrack==id) return;
@@ -102,7 +109,7 @@ partial class Isla {
             Get<TextBlock>("song").Text=info.Title;
             Get<TextBlock>("artist").Text=info.Artist;
             var art=(ImageBrush)window.FindName("cover");
-            art.ImageSource=null;
+            art.ImageSource=null; Accent(theme);
             if(info.Thumbnail!=null) {
                 using(var raw=await Read(info.Thumbnail.OpenReadAsync()))
                 using(var reader=new Windows.Storage.Streams.DataReader(raw)) {
@@ -113,7 +120,7 @@ partial class Isla {
                     var bitmap=new BitmapImage();
                     bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad;
                     bitmap.DecodePixelWidth=96; bitmap.StreamSource=stream; bitmap.EndInit();
-                    art.ImageSource=bitmap;
+                    if(active==session && lastTrack==id) {art.ImageSource=bitmap; Palette(bitmap);}
                 }
             }
         } catch(Exception e) {
