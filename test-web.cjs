@@ -7,7 +7,7 @@ const chrome={
   action:{onClicked:event('clicked'),setBadgeText:async()=>{}},
   tabs:{onRemoved:event('removed'),onUpdated:event('updated')},
   storage:{session:{get:async()=>state,set:async v=>Object.assign(state,v),remove:async k=>delete state[k]}},
-  runtime:{sendNativeMessage:async(_,msg)=>{messages.push(msg);return true}}
+  runtime:{sendNativeMessage:async(_,msg)=>{assert.equal(typeof msg.payload,"string");messages.push(msg.payload);return true}}
 };
 vm.runInNewContext(fs.readFileSync('web-isla/worker.js','utf8'),{chrome,URL});
 (async()=>{

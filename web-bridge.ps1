@@ -11,7 +11,7 @@ if($Remove){
 }
 New-Item -ItemType Directory -Path $base -Force | Out-Null
 $exe=Join-Path $base 'IslaBridge.exe'
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /optimize+ /out:"$exe" "$PSScriptRoot\IslaBridge.cs"
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /r:System.Web.Extensions.dll /optimize+ /out:"$exe" "$PSScriptRoot\IslaBridge.cs"
 if($LASTEXITCODE -ne 0){throw 'Error al compilar el puente'}
 $json=@{name='com.ddisland.alerts';description='Isla';path=$exe;type='stdio';allowed_origins=@('chrome-extension://hbbchnjkobpjkgcaihbblbighbbkbgcb/')} | ConvertTo-Json
 [IO.File]::WriteAllText($manifest,$json)

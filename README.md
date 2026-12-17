@@ -69,3 +69,4 @@ Solo se observan cambios en el contador al principio del título de pestañas ac
 Para desvincular el puente registra la baja con `powershell -NoProfile -ExecutionPolicy Bypass -File .\web-bridge.ps1 -Remove`. Elimina la extensión desde el navegador. Los archivos del puente permanecen en `%LOCALAPPDATA%\DDIsland\Bridge`.
 
 Ejecuta `node test-web.cjs` para probar el contador y el aislamiento entre sitios con datos ficticios.
+Desde la versión 1.1, abre los detalles de la extensión y elige Opciones de extensiones → Probar conexión para enviar un contador ficticio. Si actualizas desde 1.0, vuelve a ejecutar web-bridge.ps1 y recarga la extensión. El puente admite el mensaje con objeto de Edge y conserva la compatibilidad con el formato anterior.

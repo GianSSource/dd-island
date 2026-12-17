@@ -18,12 +18,19 @@ async function send(id,origin,n) {
     const image=await icon(origin);
     const current=(await chrome.storage.session.get(String(id)))[id];
     if(current?.origin!==origin) return;
-    const ok=await chrome.runtime.sendNativeMessage('com.ddisland.alerts',new URL(origin).hostname+'|'+n+'|'+image);
-    await badge(id,ok?'ON':'!');
-  } catch {await badge(id,'!').catch(()=>{});}
+    const ok=await chrome.runtime.sendNativeMessage('com.ddisland.alerts',{payload:new URL(origin).hostname+'|'+n+'|'+image});
+    if(!ok) throw new Error('Isla no está recibiendo avisos');
+    await chrome.action.setTitle?.({tabId:id,title:'Isla conectada · '+n+' sin leer'});
+    await badge(id,'ON');
+  } catch(error) {
+    await chrome.action.setTitle?.({tabId:id,title:'Isla · '+error.message}).catch(()=>{});
+    await badge(id,'!').catch(()=>{});
+    console.error('Isla: '+error.message);
+  }
 }
 async function disable(id) {
   await chrome.storage.session.remove(String(id));
+  await chrome.action.setTitle?.({tabId:id,title:'Activar Isla en esta pestaña'}).catch(()=>{});
   await badge(id,'').catch(()=>{});
 }
 chrome.action.onClicked.addListener(async tab=>{
