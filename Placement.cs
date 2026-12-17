@@ -146,6 +146,12 @@ partial class Isla {
         if(center+halfWidth>=width-snap && (start==2 || dx>=6)) return 2;
         return 3;
     }
+    static double MagneticCenter(double center,double half,double width,double dx) {
+        double gap=dx<0?center-half:width-half-center;
+        if(Math.Abs(dx)<6 || gap>=36 || gap<=0) return center;
+        double weight=Clamp((36-gap)/24,0,1);
+        return center+Math.Sign(dx)*gap*weight*weight;
+    }
     void MoveToPointer(MouseEventArgs e) {
         var p=window.PointToScreen(e.GetPosition(window));
         var delta=PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice.Transform(p-pointerOrigin);
@@ -155,6 +161,7 @@ partial class Isla {
         double center=initialCenter+delta.X-area.Left;
         double halfWidth=(expanded?606:RestWidth)*ScaleFactor/2;
         dropDock=DropLocation(center,halfWidth,area.Width,delta.X,dragStartDock);
+        center=MagneticCenter(center,halfWidth,area.Width,delta.X);
         freeX=Clamp(center/area.Width,0,1);
         freeY=Clamp((initialTop+delta.Y-area.Top)/area.Height,0,1);
         if(placement!=3) SetPlacement(3); else Position();
@@ -181,11 +188,11 @@ partial class Isla {
         if(!show) {button.Visibility=Visibility.Collapsed;return;}
         if(button.Visibility==Visibility.Visible) return;
         button.Visibility=Visibility.Visible;
-        if(SystemParameters.ClientAreaAnimation) {
+        if(Animate) {
             var scale=new ScaleTransform(1,1);
             button.RenderTransformOrigin=new Point(.5,.5);
             button.RenderTransform=scale;
-            var pop=new DoubleAnimation(.65,1,TimeSpan.FromMilliseconds(260)){EasingFunction=new BackEase{Amplitude=.55,EasingMode=EasingMode.EaseOut}};
+            var pop=new DoubleAnimation(.65,1,MotionTime(260)){EasingFunction=new BackEase{Amplitude=.55,EasingMode=EasingMode.EaseOut}};
             scale.BeginAnimation(ScaleTransform.ScaleXProperty,pop);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty,pop);
         }

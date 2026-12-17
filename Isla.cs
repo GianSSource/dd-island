@@ -37,7 +37,8 @@ partial class Isla {
         if(changed) {
             panel.Visibility=Visibility.Visible;
             panel.IsHitTestVisible=open;
-            var fade=new DoubleAnimation(open?1:0,TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?(open?200:105):0));
+            if(open) RevealControls();
+            var fade=new DoubleAnimation(open?1:0,MotionTime(open?190:105));
             fade.Completed+=delegate {if(!expanded) panel.Visibility=Visibility.Collapsed;};
             panel.BeginAnimation(UIElement.OpacityProperty,fade);
         }
@@ -83,6 +84,7 @@ partial class Isla {
             window=(Window)XamlReader.Load(stream);
         pill=Get<Border>("pill");
         panel=Get<StackPanel>("panel");
+        window.PreviewMouseDown+=PressFeedback;
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
             if(!e.Handled && !InControl(e.OriginalSource)) { hoverTimer.Stop(); if(!FixedOpen) Expand(!expanded); }
         };
@@ -111,6 +113,7 @@ partial class Isla {
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
                     TestModes();
+                    await TestMotion();
                     TestBadges();
                     TestPanel();
                     TestWidgets();

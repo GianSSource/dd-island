@@ -55,7 +55,8 @@ partial class Isla {
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
-        Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},Shape,0);
+        Choice(menu,"Motion","Animaciones",new[]{"No","Suave","Normal","Rápida"},i=>{motion=i;},2);
+        Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},SelectShape,0);
         PlacementMenu(menu);
         ConfigureHud(menu);
         SkinMenu(menu);
@@ -123,6 +124,8 @@ partial class Isla {
             Timeline(session);
             if(lastTrack==id) return;
             lastTrack=id;
+            if(expanded) Reveal(Get<Grid>("track"),0,9);
+            else if(!VerticalSide) MoveScale(Get<StackPanel>("wave"),new Point(.5,.5),1,.4,320);
             Get<TextBlock>("song").Text=info.Title;
             Get<TextBlock>("song").ToolTip=info.Title;
             Get<TextBlock>("artist").Text=String.IsNullOrWhiteSpace(info.Artist) || info.Artist=="Unknown Artist"?System.IO.Path.GetFileNameWithoutExtension(SourceName(session)):info.Artist;
@@ -138,7 +141,12 @@ partial class Isla {
                     var bitmap=new BitmapImage();
                     bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad;
                     bitmap.DecodePixelWidth=140; bitmap.StreamSource=stream; bitmap.EndInit();
-                    if(active==session && lastTrack==id) {art.ImageSource=bitmap; SetMini(bitmap); Palette(bitmap);}
+                    if(active==session && lastTrack==id) {
+                        art.ImageSource=bitmap;
+                        SetMini(bitmap);
+                        Palette(bitmap);
+                        RevealArt();
+                    }
                 }
             }
         } catch(Exception e) {

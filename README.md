@@ -1,4 +1,8 @@
-# Isla
+# Isla 1.5
+
+En **Panel → Apariencia → Animaciones**, elige **No**, **Suave**, **Normal** o **Rápida**. La velocidad normal es la predeterminada. Si Windows tiene desactivadas las animaciones, las transiciones de la isla son inmediatas. El ajuste afecta a la apertura, la forma, los controles, las portadas y los avisos.
+
+Mientras arrastras la isla hacia un lateral, la atracción empieza a 36 unidades de pantalla del borde. Suéltala a 12 unidades o menos para acoplarla. Arrástrala hacia el centro para volver al modo libre.
 
 Cápsula flotante para Windows con reloj, batería o fecha, controles multimedia y temporizador de 25 minutos.
 

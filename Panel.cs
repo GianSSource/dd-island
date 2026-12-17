@@ -103,6 +103,7 @@ partial class Isla {
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
+                Options("Animaciones","Motion");
                 ThemeCards();
                 Switch("Borde luminoso",glowItem);
                 Switch("Color de la portada",albumItem);

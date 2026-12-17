@@ -117,10 +117,10 @@ partial class Isla {
             var outline=(System.Windows.Shapes.Path)((Grid)volumeHud.Content).Children[0];
             outline.RenderTransform=placement==1?new ScaleTransform(-1,1,27.5,0):Transform.Identity;
             volumeHud.Show();
-            if(SystemParameters.ClientAreaAnimation) {
+            if(Animate) {
                 var slide=new TranslateTransform();
                 ((Grid)volumeHud.Content).RenderTransform=slide;
-                slide.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(placement==1?55:-55,0,TimeSpan.FromMilliseconds(210)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
+                slide.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(placement==1?55:-55,0,MotionTime(210)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
             }
         }
         hideVolume.Stop();hideVolume.Start();

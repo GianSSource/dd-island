@@ -17,14 +17,15 @@ partial class Isla {
     int? lastPercent;
     bool alerts=true;
     void ResizeIsland() {
-        IEasingFunction ease=expanded?(IEasingFunction)new BackEase{Amplitude=0.36,EasingMode=EasingMode.EaseOut}:new CubicEase{EasingMode=EasingMode.EaseOut};
-        var duration=TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?(expanded?330:230):0);
+        var ease=new BackEase{Amplitude=expanded ? .52 : .32,EasingMode=EasingMode.EaseOut};
+        var duration=MotionTime(expanded?355:270);
         Corners();
         if(placement==3) Position();
         ArrangeMinis();
         double width=VerticalSide?48:expanded?606:reading?126:dismiss.IsEnabled?312:hasTrack?228:192;
         double height=VerticalSide?242:expanded?242:reading?34:42;
-        if(VerticalSide) duration=TimeSpan.Zero;
+        OrientIsland();
+        if(VerticalSide || moving) duration=TimeSpan.Zero;
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(width,duration){EasingFunction=ease});
         pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(height,duration){EasingFunction=ease});
     }
@@ -54,8 +55,8 @@ partial class Isla {
         banner.Visibility=Visibility.Visible;
         dismiss.Stop(); dismiss.Start();
         ResizeIsland();
-        if(SystemParameters.ClientAreaAnimation)
-            banner.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(220)));
+        if(Animate)
+            banner.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,MotionTime(220)));
         return true;
     }
     static bool LowCrossing(int? previous,int percent) {
@@ -85,10 +86,10 @@ partial class Isla {
         double fraction=percent/100.0;
         var scale=new ScaleTransform(fraction,1);
         fill.RenderTransform=scale;
-        if(!SystemParameters.ClientAreaAnimation) return;
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(online?0:1,fraction,TimeSpan.FromMilliseconds(750)){
+        if(!Animate) return;
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(online?0:1,fraction,MotionTime(750)){
             EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
-        if(low) badge.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(1,.45,TimeSpan.FromMilliseconds(450)){
+        if(low) badge.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(1,.45,MotionTime(450)){
             AutoReverse=true,RepeatBehavior=new RepeatBehavior(3)});
     }
     void RadioNotice(string name,bool connected,bool preview=false) {
@@ -100,10 +101,10 @@ partial class Isla {
         Get<System.Windows.Shapes.Path>("radioSlash").Visibility=connected?Visibility.Collapsed:Visibility.Visible;
         var wave=Get<System.Windows.Shapes.Ellipse>("radioWave");
         wave.Stroke=tint;wave.Opacity=0;
-        if(!SystemParameters.ClientAreaAnimation) return;
+        if(!Animate) return;
         var scale=new ScaleTransform();
         wave.RenderTransform=scale;
-        var duration=TimeSpan.FromMilliseconds(connected?740:520);
+        var duration=MotionTime(connected?740:520);
         var count=new RepeatBehavior(connected?3:1);
         var ripple=new DoubleAnimation(connected?.72:1,connected?1:.72,duration){RepeatBehavior=count};
         scale.BeginAnimation(ScaleTransform.ScaleXProperty,ripple);

@@ -17,6 +17,9 @@ partial class Isla {
     bool VerticalSide {get {return Side && !expanded && !dismiss.IsEnabled;}}
     double TopInset {get {return placement==0 && !docked?10:0;}}
     void Shape(int index) {
+        pill.BeginAnimation(Border.CornerRadiusProperty,null);
+        Get<Border>("rim").BeginAnimation(Border.CornerRadiusProperty,null);
+        pill.BeginAnimation(FrameworkElement.MarginProperty,null);
         shapeChoice=index;
         docked=index==0 && placement==0;
         pill.Margin=new Thickness(0,TopInset,0,0);
@@ -56,8 +59,8 @@ partial class Isla {
             tab.FontWeight=index==i?FontWeights.SemiBold:FontWeights.Normal;
             var view=Get<FrameworkElement>(names[i]+"View");
             view.Visibility=index==i?Visibility.Visible:Visibility.Collapsed;
-            if(index==i && SystemParameters.ClientAreaAnimation)
-                view.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,1,TimeSpan.FromMilliseconds(155)));
+            if(index==i && Animate)
+                view.BeginAnimation(UIElement.OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(0,1,MotionTime(155)));
         }
     }
     void DrawWeek(DateTime date) {
