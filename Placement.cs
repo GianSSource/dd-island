@@ -39,6 +39,10 @@ partial class Isla {
         }
     }
     void SetPlacement(int index) {
+        if(placement!=index) {
+            RestoreSideTools();
+            if(volumeHud!=null) volumeHud.Hide();
+        }
         placement=index;
         pill.HorizontalAlignment=index==1?HorizontalAlignment.Left:index==2?HorizontalAlignment.Right:HorizontalAlignment.Center;
         Shape(shapeChoice);

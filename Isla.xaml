@@ -31,6 +31,11 @@
 <Path Name="earLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-16,0,0,0" Fill="#050506" Data="M0,0 L16,0 16,16 Q16,0 0,0 Z"/>
 <Path Name="earRight" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,-16,0" Fill="#050506" Data="M0,0 L16,0 Q0,0 0,16 Z"/>
 <Border Name="rim" IsHitTestVisible="False"/>
+<Grid Name="sideLevel" Width="36" Height="150" Visibility="Collapsed" Background="#39393E" Cursor="SizeNS">
+<Grid.Clip><RectangleGeometry Rect="0,0,36,150" RadiusX="17" RadiusY="17"/></Grid.Clip>
+<Border Name="sideFill" VerticalAlignment="Bottom" Background="#FAFAFE"/>
+<TextBlock Name="sideSound" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+</Grid>
 <StackPanel Name="sideTools" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
 <Button Name="sideMoon" Background="Transparent" Foreground="#9384FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="No molestar">&#xE708;</Button>
 <Button Name="sideOpen" Background="Transparent" Foreground="#E180FF" FontFamily="Segoe MDL2 Assets" FontSize="21" Height="44" ToolTip="Abrir isla">&#xE8D6;</Button>

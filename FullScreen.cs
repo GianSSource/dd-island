@@ -65,6 +65,7 @@ partial class Isla {
     void Conceal(bool hide) {
         if(concealed==hide) return;
         concealed=hide;
+        if(hide) RestoreSideTools();
         ArrangeMinis();
         hoverTimer.Stop();
         if(dismiss.IsEnabled) HideNotice();

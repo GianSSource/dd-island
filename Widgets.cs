@@ -27,8 +27,9 @@ partial class Isla {
         double radius=expanded?29:reading?17:21;
         pill.CornerRadius=shapeChoice==0 && !Side?new CornerRadius(0,0,radius,radius):new CornerRadius(radius);
         if(Side && shapeChoice==0) pill.CornerRadius=placement==1?new CornerRadius(0,radius,radius,0):new CornerRadius(radius,0,0,radius);
+        if(!VerticalSide || Quiet) RestoreSideTools();
         bool vertical=VerticalSide;
-        Get<StackPanel>("sideTools").Visibility=vertical?Visibility.Visible:Visibility.Collapsed;
+        Get<StackPanel>("sideTools").Visibility=vertical && !InlineVolume?Visibility.Visible:Visibility.Collapsed;
         Get<Grid>("horizontalContent").Visibility=vertical?Visibility.Collapsed:Visibility.Visible;
         pill.Clip=null;
         if(vertical) {
@@ -91,6 +92,19 @@ partial class Isla {
         Widget(2);
         if(Get<StackPanel>("timerView").Visibility!=Visibility.Visible) throw new Exception("Enfoque");
         Widget(0);
+        int originalPlacement=placement;
+        bool wasOpen=expanded;
+        Expand(false);
+        for(int side=1;side<=2;side++) {
+            SetPlacement(side);
+            ShowInlineVolume();
+            DrawLevel(65);
+            if(!InlineVolume || Get<StackPanel>("sideTools").IsVisible || Get<Border>("sideFill").Height!=97.5 ||
+                LevelAt(-1,150)!=100 || LevelAt(75,150)!=50 || LevelAt(151,150)!=0) throw new Exception("Volumen integrado");
+            RestoreSideTools();
+            if(!Get<StackPanel>("sideTools").IsVisible) throw new Exception("Restauración lateral");
+        }
+        SetPlacement(originalPlacement);Expand(wasOpen);
         DrawLevel(65);
         if(Math.Abs(volumeFill.Height-107.9)>0.01 || volumeNumber.Text!="65") throw new Exception("Volumen lateral");
     }

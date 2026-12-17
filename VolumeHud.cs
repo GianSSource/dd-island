@@ -11,6 +11,36 @@ partial class Isla {
     Window volumeHud;
     MenuItem hudOption;
     Border volumeFill;
+    Grid sideLevel;
+    bool InlineVolume {get {return sideLevel!=null && sideLevel.Visibility==Visibility.Visible;}}
+    static double LevelAt(double y,double height) {
+        return Math.Round(Clamp((height-y)*100/height,0,100));
+    }
+    void BindVolumeBar(Grid bar) {
+        Action<Point> change=delegate(Point pos) {
+            double v=LevelAt(pos.Y,bar.Height);
+            if(audio.Level<0) return;
+            audio.Level=v;DrawLevel(v);
+        };
+        bar.MouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e) {
+            e.Handled=true;bar.CaptureMouse();change(e.GetPosition(bar));
+        };
+        bar.MouseMove+=delegate(object sender,MouseEventArgs e) {if(bar.IsMouseCaptured) change(e.GetPosition(bar));};
+        bar.MouseLeftButtonUp+=delegate(object sender,MouseButtonEventArgs e) {
+            e.Handled=true;bar.ReleaseMouseCapture();hideVolume.Stop();hideVolume.Start();
+        };
+    }
+    void RestoreSideTools() {
+        if(!InlineVolume) return;
+        sideLevel.Visibility=Visibility.Collapsed;
+        Get<StackPanel>("sideTools").Visibility=VerticalSide?Visibility.Visible:Visibility.Collapsed;
+    }
+    void ShowInlineVolume() {
+        hoverTimer.Stop();
+        volumeHud.Hide();
+        Get<StackPanel>("sideTools").Visibility=Visibility.Collapsed;
+        sideLevel.Visibility=Visibility.Visible;
+    }
     TextBlock volumeNumber;
     double lastLevel=-1;
     readonly DispatcherTimer hideVolume=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1650)};
@@ -26,7 +56,7 @@ partial class Isla {
         hudOption=new MenuItem{Header="Volumen lateral",IsChecked=(int)(Registry.GetValue(settings,"VolumeHud",1)??1)==1,IsCheckable=true};
         hudOption.Click+=delegate {
             Registry.SetValue(settings,"VolumeHud",hudOption.IsChecked?1:0);
-            if(!hudOption.IsChecked) volumeHud.Hide();
+            if(!hudOption.IsChecked) {volumeHud.Hide();RestoreSideTools();}
         };
         menu.Items.Add(hudOption);
     }
@@ -43,24 +73,25 @@ partial class Isla {
         bar.Children.Add(volumeNumber);
         host.Children.Add(bar);
         volumeHud.Content=host;
-        Action<Point> change=delegate(Point pos) {
-            double v=Math.Round(Math.Min(100,Math.Max(0,(166-pos.Y)*100/166)));
-            audio.Level=v;DrawLevel(v);
-        };
-        bar.MouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e) {bar.CaptureMouse();change(e.GetPosition(bar));};
-        bar.MouseMove+=delegate(object sender,MouseEventArgs e) {if(bar.IsMouseCaptured) change(e.GetPosition(bar));};
-        bar.MouseLeftButtonUp+=delegate {bar.ReleaseMouseCapture();};
+        sideLevel=Get<Grid>("sideLevel");
+        BindVolumeBar(bar);
+        BindVolumeBar(sideLevel);
         host.MouseWheel+=delegate(object sender,MouseWheelEventArgs e) {audio.Level=Math.Max(0,Math.Min(100,audio.Level+Math.Sign(e.Delta)*2));};
         host.MouseEnter+=delegate {hideVolume.Stop();};
         host.MouseLeave+=delegate {hideVolume.Start();};
         hideVolume.Tick+=delegate {
-            if(bar.IsMouseCaptured || volumeHud.IsMouseOver) return;
+            if(bar.IsMouseCaptured || sideLevel.IsMouseCaptured || volumeHud.IsMouseOver) return;
+            RestoreSideTools();
             hideVolume.Stop();volumeHud.Hide();
         };
         window.Closed+=delegate {hideVolume.Stop();volumeHud.Close();};
         window.IsVisibleChanged+=delegate {if(!window.IsVisible) volumeHud.Hide();};
     }
     void DrawLevel(double level) {
+        Get<Border>("sideFill").Height=sideLevel.Height*level/100;
+        var sound=Get<TextBlock>("sideSound");
+        sound.Text=level==0?"\uE74F":level<34?"\uE993":level<67?"\uE994":"\uE995";
+        sound.Foreground=level>14?Brushes.Black:Brushes.White;
         volumeFill.Height=166*level/100;
         volumeNumber.Text=Math.Round(level).ToString();
         volumeNumber.Foreground=level>14?Brushes.Black:Brushes.White;
@@ -70,14 +101,17 @@ partial class Isla {
         lastLevel=v;
         if(hudOption==null || !hudOption.IsChecked || Quiet || concealed || v<0 || old<0 || Math.Abs(v-old)<0.45) return;
         DrawLevel(v);
-        if(!volumeHud.IsVisible) {
-            volumeHud.Left=SystemParameters.WorkArea.Left;
-            volumeHud.Top=SystemParameters.WorkArea.Top+(placement==1?8:(SystemParameters.WorkArea.Height-volumeHud.Height)/2);
+        if(VerticalSide) ShowInlineVolume();
+        else if(!volumeHud.IsVisible) {
+            volumeHud.Left=placement==1?SystemParameters.WorkArea.Right-volumeHud.Width:SystemParameters.WorkArea.Left;
+            volumeHud.Top=SystemParameters.WorkArea.Top+(SystemParameters.WorkArea.Height-volumeHud.Height)/2;
+            var outline=(System.Windows.Shapes.Path)((Grid)volumeHud.Content).Children[0];
+            outline.RenderTransform=placement==1?new ScaleTransform(-1,1,27.5,0):Transform.Identity;
             volumeHud.Show();
             if(SystemParameters.ClientAreaAnimation) {
                 var slide=new TranslateTransform();
                 ((Grid)volumeHud.Content).RenderTransform=slide;
-                slide.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(-55,0,TimeSpan.FromMilliseconds(210)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
+                slide.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(placement==1?55:-55,0,TimeSpan.FromMilliseconds(210)){EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
             }
         }
         hideVolume.Stop();hideVolume.Start();
