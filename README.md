@@ -1,4 +1,12 @@
-# Isla 2.3 — AI Monitor
+# Isla 2.3.1 — Rendimiento
+
+Con la isla compacta y en silencio, el medidor pasa de 65 a 195 ms entre muestras tras aproximadamente un segundo. Recupera la frecuencia habitual al detectar sonido o al expandir la isla. Sin temporizador activo, el panel de hora y batería se actualiza cada cinco segundos y al cambiar el minuto.
+
+Para medir la instancia de esta carpeta, ejecuta `powershell.exe -NoProfile -File .\measure-isla.ps1 -Seconds 60`. El script toma una muestra por segundo y muestra el porcentaje medio de CPU sobre todos los procesadores lógicos, memoria residente, memoria privada y el máximo de identificadores abiertos observado. No guarda registros.
+
+Para comparar versiones, espera el mismo tiempo tras cada inicio y repite cada prueba con el mismo perfil, dispositivo y estado de reproducción. Mide por separado la cápsula en silencio, con música y con el reproductor expandido.
+
+## AI Monitor
 
 Abre la pestaña de destellos y pulsa el nombre del agente para cambiarlo. En **Panel → AI Monitor** configura presupuestos personales y consulta los últimos siete días. Auto identifica procesos con nombres conocidos y, en terminales o aplicaciones no reconocidas, usa el registro compatible más reciente. La detección de carpetas y ejecutables es orientativa.
 

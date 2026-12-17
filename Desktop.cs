@@ -83,7 +83,7 @@ partial class Isla {
     }
     string FormsPath() {return System.Reflection.Assembly.GetExecutingAssembly().Location;}
     void Track(bool visible) {
-        if(!visible) {albumAccent=null;Accent(theme);}
+        if(!visible && (hasTrack || albumAccent!=null)) {albumAccent=null;Accent(theme);}
         if(visible==hasTrack) return;
         hasTrack=visible;SideMusic();if(!visible) ResetLyrics();
         Get<DockPanel>("timeline").Visibility=Get<Grid>("track").Visibility=visible?Visibility.Visible:Visibility.Collapsed;

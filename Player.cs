@@ -231,14 +231,24 @@ partial class Isla {
         Get<Button>("play").Click+=delegate {Command(179);};
         var bars=Get<StackPanel>("wave").Children;
         for(int i=0;i<6;i++) bars.Add(new Border{Width=2,Height=2,Margin=new Thickness(1,0,1,0),CornerRadius=new CornerRadius(1),VerticalAlignment=VerticalAlignment.Center});
-        int frame=0;
-        pulse.Interval=TimeSpan.FromMilliseconds(65);
+        int frame=0,silent=0;
+        var fast=TimeSpan.FromMilliseconds(65);
+        var idle=TimeSpan.FromMilliseconds(195);
+        pulse.Interval=fast;
         pulse.Tick+=delegate {
             if(!window.IsVisible) return;
-            if(frame++%15==0) audio.Connect();
+            if(frame%15==0) audio.Connect();
             double level=audio.Peak();
-            for(int i=bars.Count-1;i>0;i--) ((Border)bars[i]).Height=((Border)bars[i-1]).Height;
-            ((Border)bars[0]).Height=2+18*Math.Sqrt(Math.Max(0,level));
+            silent=level>0 || expanded?0:Math.Min(15,silent+1);
+            // Keep the HUD and device checks on the same 3/15-tick boundaries.
+            bool slow=silent==15 && frame%3==0;
+            var interval=slow?idle:fast;
+            if(pulse.Interval!=interval) pulse.Interval=interval;
+            frame=(frame+(slow?3:1))%60;
+            if(!expanded && !slow) {
+                for(int i=bars.Count-1;i>0;i--) ((Border)bars[i]).Height=((Border)bars[i-1]).Height;
+                ((Border)bars[0]).Height=2+18*Math.Sqrt(Math.Max(0,level));
+            }
             if(frame%3==0) CheckVolumeHud();
             if(!expanded) return;
             UpdateMeter(level);

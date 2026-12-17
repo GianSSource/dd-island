@@ -214,7 +214,12 @@ partial class Isla {
             tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
             tray.Visible=true;
             tick.Interval=TimeSpan.FromMilliseconds(500);
-            tick.Tick+=delegate {CheckQuietTime(); Update(); if (++poll % 4 == 0 && !concealed && (!reading || expanded)) RefreshMedia();};
+            tick.Tick+=delegate {
+                CheckQuietTime();
+                ++poll;
+                if(running || poll%10==0 || DateTime.Now.Second==0) Update();
+                if(poll%4==0 && !concealed && (!reading || expanded)) RefreshMedia();
+            };
             tick.Start();visibilityTimer.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
             Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
