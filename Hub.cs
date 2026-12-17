@@ -25,7 +25,7 @@ partial class Isla {
     }
     void SetupHub() {
         tabs=Get<UniformGrid>("hubTabs");
-        string[] labels={"Fecha","Bandeja","Enfoque","Letra","Notas","Rendimiento","Clima","Uso de ChatGPT y Codex"};
+        string[] labels={"Fecha","Bandeja","Enfoque","Letra","Notas","Rendimiento","Clima","AI Monitor"};
         string[] glyphs={"calendar-days","folder","timer","music","sticky-note","activity","cloud-sun","sparkles"};
         var original=new List<Button>();
         foreach(Button tab in tabs.Children) {

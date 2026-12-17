@@ -1,4 +1,15 @@
-# Isla 2.2.1
+# Isla 2.3 — AI Monitor
+
+Abre la pestaña de destellos y pulsa el nombre del agente para cambiarlo. En **Panel → AI Monitor** configura presupuestos personales y consulta los últimos siete días. Auto identifica procesos con nombres conocidos y, en terminales o aplicaciones no reconocidas, usa el registro compatible más reciente. La detección de carpetas y ejecutables es orientativa.
+
+- Codex muestra cuotas vigentes y el último porcentaje consumido observado por día desde la instalación. Los registros pueden llegar con retraso.
+- Claude Code y Gemini CLI estiman tokens desde los registros de sesión locales compatibles. Se revisan hasta 40 archivos recientes y 32 MB por agente. Se incluyen tokens de caché cuando aparecen. Los importes pueden ser parciales.
+- Cursor, GitHub Copilot, OpenCode, Ollama y Antigravity usan totales diarios introducidos manualmente. Las barras circulares de presupuesto muestran los tokens restantes del límite personal diario y móvil de 7 días.
+- Los avisos se activan al detectar consumos desde el 75, 90 y 100 %. Los resúmenes se guardan localmente durante un máximo de 31 días. No se exportan con los perfiles.
+
+Iconos de marca de @lobehub/icons-static-svg 1.107.0 bajo [licencia MIT](LICENSE-LobeIcons.txt).
+
+## Indicador de Codex
 
 En la isla ampliada, abre la pestaña de destellos para ver el porcentaje restante de las ventanas de Codex y la fecha y hora local de reinicio (↻). Los tokens son el total acumulado de la última sesión local detectada, no un saldo. En General puedes ocultar el porcentaje de la cápsula. La batería y los avisos de privacidad tienen prioridad.
 

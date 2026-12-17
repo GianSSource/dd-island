@@ -104,6 +104,7 @@ partial class Isla {
         var power=Get<TextBlock>("power");
         var limits=lastUsage==null?null:lastUsage.payload.rate_limits;
         int? left=limits==null || limits.primary==null?null:limits.primary.Available(DateTime.UtcNow);
+        if(agentIndex!=0) left=BudgetLeft(agentIndex,false);
         bool show=!battery && !expanded && usageOption.IsChecked && left.HasValue && power.Visibility==Visibility.Visible;
         Get<Grid>("miniUsage").Visibility=show?Visibility.Visible:Visibility.Collapsed;
         Get<StackPanel>("powerGroup").ToolTip=show?usageHint:null;
@@ -113,11 +114,15 @@ partial class Isla {
         return true;
     }
     void SetupUsage() {
+        SetupAgents();
         usageOption.IsChecked=(int)(Registry.GetValue(settings,"CompactUsage",1)??1)==1;
         usageOption.Click+=delegate {Registry.SetValue(settings,"CompactUsage",usageOption.IsChecked?1:0);Update();};
         Get<Button>("refreshUsage").Click+=delegate {RefreshUsage();};
         usageClock.Tick+=delegate {RefreshUsage();};
-        window.Loaded+=delegate {usageClock.Start();RefreshUsage();};
+        window.Loaded+=delegate {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--test")>=0) return;
+            agentClock.Start();usageClock.Start();RefreshUsage();
+        };
         window.Closed+=delegate {usageClock.Stop();};
     }
     string DrawLimit(string id,string fallback,LimitWindow limit) {
@@ -128,15 +133,22 @@ partial class Isla {
         string name=limit==null || limit.window_minutes<=0?fallback:limit.window_minutes==10080?"Semana":
             limit.window_minutes%60==0?(limit.window_minutes/60)+" h":limit.window_minutes+" min";
         string label=name+" · "+(left.HasValue?left+" % libre · ↻ "+limit.Reset.ToLocalTime().ToString("dd/MM HH:mm"):"Sin dato vigente");
+        if(left.HasValue) {
+            var wait=limit.Reset-DateTime.UtcNow;
+            label+=" · "+(wait.Days>0?wait.Days+" d ":"")+wait.Hours+" h "+wait.Minutes+" min";
+        }
         Get<TextBlock>(id+"Label").Text=name;
         return label;
     }
     async void RefreshUsage() {
         if(readingUsage) return;
         readingUsage=true;
-        try {lastUsage=await System.Threading.Tasks.Task.Run(()=>LocalUsage());}
-        catch(Exception) {lastUsage=null;}
+        try {await ScanAgents();}
+        catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex.GetType().Name);}
         finally {readingUsage=false;}
+        DisplayAgent();
+    }
+    void DisplayCodex() {
         var payload=lastUsage==null?null:lastUsage.payload;
         var limits=payload==null?null:payload.rate_limits;
         string first=DrawLimit("short","Corto",limits==null?null:limits.primary);
@@ -154,6 +166,7 @@ partial class Isla {
         sample.used_percent=null;
         if(sample.Available(sample.Reset.AddMinutes(-1))!=null) throw new Exception("Cuota ausente");
         if(!RingArc(52,4,0).IsEmpty() || RingArc(52,4,50).Bounds.Height<47 || !(RingArc(18,2.5,100) is EllipseGeometry)) throw new Exception("Anillo de uso");
+        TestAgents();
         Widget(7);
         if(!Get<StackPanel>("usageView").IsVisible) throw new Exception("Widget de uso");
         Widget(0);

@@ -13,8 +13,8 @@ partial class Isla {
     MenuItem hoverOption,startupOption,alertOption,counterOption;
     Slider warmthControl;
     readonly Dictionary<string,MenuItem> choicesMenu=new Dictionary<string,MenuItem>();
-    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial","Productividad","Perfiles"};
-    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión.","Notas locales y textos copiados durante esta sesión.","Cambia de ambiente sin perder tus preferencias."};
+    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial","Productividad","Perfiles","AI Monitor"};
+    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión.","Notas locales y textos copiados durante esta sesión.","Cambia de ambiente sin perder tus preferencias.","Cuotas de Codex, tokens locales y presupuestos personales."};
     T UI<T>(string name) where T:FrameworkElement {return (T)dashboard.FindName(name);}
     static SolidColorBrush Ink(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
     void CreatePanel() {
@@ -23,14 +23,14 @@ partial class Isla {
                 dashboard=(Window)XamlReader.Load(stream);
             body=UI<StackPanel>("body");
             UI<Button>("closePanel").Content=Symbol("x",17);
-            string[] icons={"sliders-horizontal","palette","focus","bell","history","notebook-pen","layers"};
+            string[] icons={"sliders-horizontal","palette","focus","bell","history","notebook-pen","layers","sparkles"};
             UI<Button>("closePanel").Click+=delegate {dashboard.Close();};
             UI<Border>("dragArea").MouseLeftButtonDown+=delegate {dashboard.DragMove();};
             dashboard.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
                 if(e.Key==System.Windows.Input.Key.Escape) dashboard.Close();
             };
             dashboard.Closed+=delegate {resultsBox=null;dashboard=null; body=null;};
-            dashboard.Activated+=delegate {if(section!=5) RenderSection();};
+            dashboard.Activated+=delegate {if(section!=5 && section!=7) RenderSection();};
             for(int i=0;i<pages.Length;i++) {
                 int index=i;
                 var nav=new Button{Content=Caption(icons[i],pages[i]),HorizontalContentAlignment=HorizontalAlignment.Left,Height=40,Margin=new Thickness(0,2,0,2)};
@@ -117,7 +117,7 @@ partial class Isla {
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Ocultar durante juegos",gameOption,"Detecta Direct3D exclusivo en esta pantalla. La chincheta mantiene la isla visible salvo que actives Ocultar en pantalla completa.");
-                Switch("Uso de IA en la cápsula",usageOption,"Muestra un anillo con el porcentaje restante de la ventana corta de Codex en lugar de la fecha. La batería tiene prioridad.");
+                Switch("Uso de IA en la cápsula",usageOption,"Muestra un anillo con el porcentaje restante de la ventana corta del agente elegido en lugar de la fecha. La batería tiene prioridad.");
                 Switch("Iniciar con Windows",startupOption);
                 break;
             case 1:
@@ -157,6 +157,7 @@ partial class Isla {
             case 4: RenderHistory();break;
             case 5: RenderProductivity();break;
             case 6: RenderProfiles();break;
+            case 7: AgentPanel();break;
         }
     }
     void TestPanel() {

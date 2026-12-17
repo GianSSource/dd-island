@@ -143,7 +143,7 @@
 </UniformGrid>
 <StackPanel Name="usageView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center" Margin="3,0">
 <DockPanel Margin="0,0,0,2"><Button Name="refreshUsage" DockPanel.Dock="Right" Width="27" Height="23" FontFamily="Segoe MDL2 Assets" ToolTip="Volver a leer el registro local">&#xE72C;</Button>
-<TextBlock Text="ChatGPT · Codex · Restante" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+<Button Name="agentPick" HorizontalAlignment="Left" Height="23" Width="205" Background="Transparent" ToolTip="Elegir agente o abrir AI Monitor"/></DockPanel>
 <UniformGrid Rows="1" Margin="0,0,0,3">
 <StackPanel>
 <Grid Width="52" Height="52" HorizontalAlignment="Center">
