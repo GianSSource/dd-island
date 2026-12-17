@@ -50,3 +50,22 @@ Mientras esté activa, Isla consulta el centro de notificaciones cada dos segund
 
 Las aplicaciones deben enviar sus avisos al centro de notificaciones. Los avisos exclusivamente internos o retirados entre consultas pueden no aparecer, y algunos silenciados por Windows pueden seguir llegando a Isla.
 Los avisos muestran el icono que Windows proporciona para la aplicación. Si falta o se agrupan varias aplicaciones, se utiliza el símbolo genérico. La vista previa usa el icono local de WhatsApp o de la Calculadora cuando está disponible.
+
+## Iconos y contadores internos
+
+En **Notificaciones de aplicaciones** puedes elegir una imagen PNG, JPEG o ICO de hasta 4 MB para la última fuente que apareció en Isla. El reemplazo tiene prioridad y se guarda como miniatura en el registro del usuario. «Restaurar icono automático» elimina el reemplazo. Isla consulta el logo de Windows, el ejecutable y los destinos de accesos directos con nombre coincidente. Mantiene una caché temporal en memoria. Las fuentes con el mismo nombre comparten el reemplazo.
+
+**Detectar contadores de mensajería** es opcional. Cada tres segundos compara el contador inicial del título de ventanas de WhatsApp, Telegram, Discord, Slack, Teams y Signal. Reconoce formatos como «(3) Chat» y «[3] Chat». La primera lectura establece la referencia. Solo avisa al aumentar. No guarda los títulos ni consulta conversaciones. Los indicadores de la bandeja, las alertas dibujadas dentro de la app y las ventanas sin contador compatible quedan fuera. Si el mismo evento llega por dos vías, puede aparecer dos veces.
+
+## Extensión opcional para Chrome y Edge
+
+1. En el equipo donde uses Isla, ejecuta una vez desde el proyecto `powershell -NoProfile -ExecutionPolicy Bypass -File .\web-bridge.ps1`. Compila el puente en el perfil del usuario y registra el identificador de esta extensión para ambos navegadores.
+2. En Chrome abre `chrome://extensions` o en Edge `edge://extensions`. Activa el modo de desarrollador, selecciona «Cargar descomprimida» y elige la carpeta **web-isla** de este proyecto. Conserva la carpeta en esa ubicación.
+3. En Isla abre **Notificaciones de aplicaciones → Recibir avisos de la extensión**. En la pestaña deseada haz clic en la extensión. «ON» confirma la conexión. «!» indica que debes comprobar que Isla esté abierta, la opción activada y el puente instalado.
+4. Un segundo clic desactiva la pestaña. Al cerrar la pestaña, cambiar de origen o reiniciar el navegador, vuelve a activarla si lo deseas.
+
+Solo se observan cambios en el contador al principio del título de pestañas activadas. El puente local recibe el dominio, el número y, si está disponible, el favicon del sitio recuperado del navegador. No se envía la ruta de la página ni el título. El favicon corresponde al aviso de la extensión. Un aviso nativo que Windows atribuya al navegador puede conservar su icono. El puente no identifica mensajes sin contador.
+
+Para desvincular el puente registra la baja con `powershell -NoProfile -ExecutionPolicy Bypass -File .\web-bridge.ps1 -Remove`. Elimina la extensión desde el navegador. Los archivos del puente permanecen en `%LOCALAPPDATA%\DDIsland\Bridge`.
+
+Ejecuta `node test-web.cjs` para probar el contador y el aislamiento entre sitios con datos ficticios.

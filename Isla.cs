@@ -123,6 +123,14 @@ partial class Isla {
                     AppBanner("Aplicaciones",null,2,false);
                     if(Get<Image>("appIcon").IsVisible || !Get<TextBlock>("symbol").IsVisible) throw new Exception("Icono anterior retenido");
                     HideNotice();
+                    if(Environment.GetEnvironmentVariable("ISLA_TEST_BRIDGE")=="1") {
+                        webToggle=new MenuItem{IsChecked=true};
+                        ListenWeb();
+                        for(int i=0;i<60 && lastSource!="example.org";i++) await System.Threading.Tasks.Task.Delay(100);
+                        if(lastSource!="example.org") throw new Exception("No llegó la prueba web");
+                        webToggle.IsChecked=false;
+                        if(webPipe!=null) webPipe.Dispose();
+                    }
                     var media=await Read(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
                     media.GetCurrentSession(); manager=media; ListPlayers(); audio.Connect(); var devices=new ContextMenu(); audio.Populate(devices); audio.Peak();
                     if(Get<StackPanel>("wave").Children.Count!=6) throw new Exception("Medidor ausente");

@@ -68,6 +68,7 @@ partial class Isla {
         AppBanner("Mensajes","Ejemplo",1,true);
     }
     void AppBanner(string app,string title,int count,bool details,ImageSource icon=null) {
+        if(app!="Aplicaciones" && app!="Windows") {lastSource=app;icon=PersonalIcon(app,icon);}
         string detail=Summary(title,count,details);
         // Keep the source readable even when a title is long.
         if(detail.Length>24) detail=new System.Globalization.StringInfo(detail).SubstringByTextElements(0,Math.Min(21,new System.Globalization.StringInfo(detail).LengthInTextElements))+"…";
@@ -144,7 +145,8 @@ partial class Isla {
                 var binding=latest.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                 if(binding!=null) foreach(var line in binding.GetTextElements()) {title=line.Text;break;}
             }
-            var icon=multiple?null:await AppIcon(latest.AppInfo);
+            var icon=multiple?null:await ResolveIcon(source,latest.AppInfo);
+            lastNativeName=source; lastNativeTime=DateTime.UtcNow;
             if(request!=generation || !window.IsVisible) return;
             AppBanner(String.IsNullOrWhiteSpace(source)?"Windows":source,title,count,titleItem.IsChecked,icon);
         } catch(Exception ex) {if(request==generation) Unavailable(ex);}
@@ -168,6 +170,7 @@ partial class Isla {
         var preview=new MenuItem{Header="Probar con un ejemplo"};
         preview.Click+=async delegate {await PreviewApp();};
         group.Items.Add(notificationStatus);group.Items.Add(enabledItem);group.Items.Add(titleItem);group.Items.Add(preview);
+        ExtraMenu(group);
         menu.Items.Add(group);
         inbox.Tick+=delegate {CheckInbox();};
         window.Closed+=delegate {generation++;inbox.Stop();};
@@ -178,6 +181,7 @@ partial class Isla {
         catch(Exception ex) {return ex.HResult.ToString("X8");}
     }
     void TestNotifications() {
+        if(Unread("(12) Mensajes")!=12 || Unread("Chat")!=0 || Unread("[7] Chat")!=7) throw new Exception("Contadores");
         if(Summary("Privado",1,false)!="Nuevo aviso" ||
            Summary("Ejemplo",1,true)!="Ejemplo" ||
            Summary("Privado",3,true)!="3 avisos nuevos") throw new Exception("Error al agrupar avisos");

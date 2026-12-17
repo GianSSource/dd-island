@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Isla · Avisos web",
+  "version": "1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8gzoXvrp55xMyd05/NxbZaKSjrlJOFzAbrevSEOGPtWSw2vO4WqX0S359HLCPKjd6Dy00m75FDomfwHfFauktnMdhnys5YopXpGEuvfJUFz/euMNCdrOI3EFCsJhvm62z9laSBf0IBYMHbC7eFaPKm6olivX9C+DjyqBFncW0rGdRV06Tx0J3cmZyojcryXFqx09cnKKGJHoFwdn0RCkh7ZJN2gmAtfHqCZauXeCq9ZeaOVmcjiTRDqZftjJbFLKTw/r64zneQku9Pzde/P6T/vSPEPq0utsTY0IF2RpR/WM1fnBaLW9TPaFR0DZ8J59Nc//rS4lc6bwrMUkzn9KuQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "nativeMessaging",
+    "favicon"
+  ],
+  "action": {
+    "default_title": "Activar o desactivar Isla en esta pestaña"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
+}
