@@ -126,3 +126,7 @@ El borde luminoso opcional sigue el color de acento y cambia durante los avisos.
 En **Panel → Apariencia → Ubicación**, elige Arriba, Izq., Der. o Libre. Los anclajes laterales se expanden horizontalmente. Arrastra el reloj para cambiar a Libre y guardar la posición en el área de trabajo del monitor principal. Un clic abre o cierra la isla. La chincheta mantiene el panel abierto ante la ocultación inteligente.
 
 Activa **Miniislas de actividad** para ver el tiempo restante o la cantidad de archivos junto a la isla compacta. Pulsa cada indicador para abrir Enfoque o Bandeja.
+
+## Actualizar sin dejar iconos en la bandeja
+
+Usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update.ps1` desde el proyecto. El script compila primero, solicita el cierre normal de la copia de esta carpeta y espera hasta diez segundos. Si la copia sigue abierta, cancela la actualización. Si estaba en ejecución, la vuelve a iniciar. Para versiones anteriores sin señal de cierre, selecciona Salir en la bandeja antes de actualizar.

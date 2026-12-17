@@ -184,7 +184,13 @@ partial class Isla {
         menu.Items.Add(hide); menu.Items.Add(quit); pill.ContextMenu=menu;
         using(var iconStream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.ico"))
         using(var icon=new System.Drawing.Icon(iconStream,Forms.SystemInformation.SmallIconSize))
+        using(var stop=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
+            @"Local\DDIsland.Stop."+ownId))
         using(tray=new Forms.NotifyIcon()) {
+            app.ShutdownMode=ShutdownMode.OnMainWindowClose;
+            app.MainWindow=window;
+            window.Closing+=delegate {tray.Visible=false;};
+            app.Exit+=delegate {tray.Visible=false;};
             tray.Icon=icon;
             tray.Text="Isla · Clic para mostrar";
             tray.ContextMenu=new Forms.ContextMenu();
@@ -200,7 +206,14 @@ partial class Isla {
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
             Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--panel")>=0) window.Dispatcher.BeginInvoke(new Action(delegate {OpenPanel(0);}));
-            return app.Run(window);
+            var listener=System.Threading.ThreadPool.RegisterWaitForSingleObject(stop,delegate(object state,bool timedOut) {
+                window.Dispatcher.BeginInvoke(new Action(window.Close));
+            },null,System.Threading.Timeout.Infinite,true);
+            try {return app.Run(window);}
+            finally {
+                listener.Unregister(null);
+                tray.Visible=false;
+            }
         }
     }
     [STAThread] static int Main(string[] args) {
