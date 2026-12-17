@@ -56,19 +56,39 @@ partial class Isla {
         card.Child=content;
         body.Children.Add(card);
     }
+    MenuItem switching;
     void Switch(string label,MenuItem option,string note=null) {
-        bool on=option.IsChecked;
-        var button=new Button{Width=54,Height=29,Padding=new Thickness(4),IsEnabled=option.IsEnabled,
-            HorizontalContentAlignment=on?HorizontalAlignment.Right:HorizontalAlignment.Left,
-            Background=Ink(on?"#82EFC6":"#50515C"),
-            Content=new System.Windows.Shapes.Ellipse{Height=19,Width=19,Fill=on?Ink("#123128"):Brushes.White}};
-        System.Windows.Automation.AutomationProperties.SetName(button,label+(on?" activado":" desactivado"));
+        var button=new System.Windows.Controls.Primitives.ToggleButton {
+            Style=(Style)dashboard.FindResource("PanelSwitch"),
+            IsChecked=option.IsChecked,IsEnabled=option.IsEnabled
+        };
+        System.Windows.Automation.AutomationProperties.SetName(button,label);
         button.Click+=delegate {
-            option.IsChecked=!option.IsChecked;
+            bool before=option.IsChecked;
+            option.IsChecked=button.IsChecked==true;
             option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            RenderSection();
+            var scroll=UI<ScrollViewer>("scroll");
+            double offset=scroll.VerticalOffset;
+            switching=before!=option.IsChecked?option:null;
+            try {RenderSection();} finally {switching=null;}
+            scroll.ScrollToVerticalOffset(offset);
         };
         AddCard(label,button,note);
+        if(switching!=option) return;
+        button.ApplyTemplate();
+        button.Focus();
+        if(!Animate) return;
+        bool on=option.IsChecked;
+        var thumb=(Border)button.Template.FindName("thumb",button);
+        var rail=(Border)button.Template.FindName("rail",button);
+        var shift=new TranslateTransform(on?14:0,0);
+        thumb.RenderTransform=shift;
+        var ease=new System.Windows.Media.Animation.CubicEase{EasingMode=System.Windows.Media.Animation.EasingMode.EaseOut};
+        shift.BeginAnimation(TranslateTransform.XProperty,new System.Windows.Media.Animation.DoubleAnimation(on?0:14,on?14:0,MotionTime(250)){EasingFunction=ease});
+        var color=((SolidColorBrush)rail.Background).Clone();
+        rail.Background=color;
+        color.BeginAnimation(SolidColorBrush.ColorProperty,new System.Windows.Media.Animation.ColorAnimation(
+            Ink(on?"#45454E":"#0078F0").Color,color.Color,MotionTime(250)){EasingFunction=ease});
     }
     void Options(string title,string key) {
         var row=new WrapPanel{Orientation=Orientation.Horizontal,MaxWidth=275};
@@ -161,6 +181,27 @@ partial class Isla {
         for(int i=0;i<53;i++) RecordAlert("Prueba "+i,null);
         if(alertsHistory.Count!=50 || alertsHistory[0].name!="Prueba 52") throw new Exception("Historial de avisos");
         CreatePanel();
+        var savedHover=hoverOption;
+        try {
+            int changes=0;
+            hoverOption=new MenuItem();
+            hoverOption.Click+=delegate {changes++;};
+            section=0;RenderSection();
+            for(int n=0;n<3;n++) {
+                var card=(Border)body.Children[3];
+                var row=(DockPanel)((StackPanel)card.Child).Children[0];
+                var toggle=(System.Windows.Controls.Primitives.ToggleButton)row.Children[0];
+                toggle.ApplyTemplate();
+                var thumb=(Border)toggle.Template.FindName("thumb",toggle);
+                if(toggle.IsChecked!=(n==1) || hoverOption.IsChecked!=(n==1) || changes!=n ||
+                    (double)thumb.RenderTransform.GetAnimationBaseValue(TranslateTransform.XProperty)!=(n==1?14:0))
+                    throw new Exception("Interruptor del panel");
+                if(n<2) {
+                    toggle.IsChecked=!toggle.IsChecked;
+                    toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+            }
+        } finally {hoverOption=savedHover;}
         for(int i=0;i<pages.Length;i++) {
             section=i;RenderSection();
             if(body.Children.Count==0) throw new Exception("Panel vacío");
