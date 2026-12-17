@@ -96,8 +96,8 @@ partial class Isla {
         }
         switch(section) {
             case 0:
-                Switch("Fijar isla abierta",pinOption,"Se mantiene expandida al retirar el cursor. Lectura pausa la fijación.");
-                Switch("Ocultación inteligente",smartOption,"Si tapa la ventana activa, se oculta. Acerca el cursor al borde superior para verla.");
+                Switch("Fijar isla abierta",pinOption,"La chincheta mantiene la isla visible y pausa la ocultación inteligente.");
+                Switch("Ocultación inteligente",smartOption,pinned && smartHide?"En pausa hasta que desfijes la isla.":"Si tapa la ventana activa, se oculta. Acerca el cursor al borde superior para verla.");
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Iniciar con Windows",startupOption);

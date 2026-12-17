@@ -75,7 +75,7 @@ partial class Isla {
     }
     bool ShouldHide(bool full,bool overlap,bool interaction,bool edge,DateTime now) {
         if(full && autoHide) {edgeSince=DateTime.MinValue;return true;}
-        if(!smartHide || !overlap || full) {edgeSince=DateTime.MinValue;return false;}
+        if(pinned || !smartHide || !overlap || full) {edgeSince=DateTime.MinValue;return false;}
         if(interaction) revealUntil=now.AddMilliseconds(650);
         if(!edge) edgeSince=DateTime.MinValue;
         else {
@@ -100,6 +100,8 @@ partial class Isla {
     }
     void Pin(bool value,bool save=true) {
         pinned=value;
+        edgeSince=revealUntil=DateTime.MinValue;
+        if(pinned && concealed) Conceal(false);
         pinOption.IsChecked=value;
         if(save) Registry.SetValue(settings,"Pinned",pinned?1:0);
         var button=Get<Button>("pin");
@@ -120,17 +122,22 @@ partial class Isla {
         if(Intersects(Footprint(host),other)) throw new Exception("Solapamiento compacto");
         Pin(true,false);
         if(!expanded || !Intersects(Footprint(host),other)) throw new Exception("Fijación");
-        if(!ShouldHide(false,true,false,false,now)) throw new Exception("Ocultación inteligente");
+        if(ShouldHide(false,true,false,false,now)) throw new Exception("La ocultación inteligente anuló la chincheta");
+        if(!ShouldHide(true,true,false,false,now)) throw new Exception("Pantalla completa independiente");
+        Pin(false,false);
+        if(!smartHide || !ShouldHide(false,true,false,false,now)) throw new Exception("No se reanudó la ocultación inteligente");
         Conceal(true);
-        if(!concealed || !expanded || pulse.IsEnabled) throw new Exception("Ocultación de isla fija");
+        if(!concealed || pulse.IsEnabled) throw new Exception("Ocultación sin fijar");
         if(!ShouldHide(false,true,false,true,now) || ShouldHide(false,true,false,true,now.AddMilliseconds(300)))
             throw new Exception("Reaparición en el borde");
         Conceal(false);
-        if(!expanded || !pill.IsVisible) throw new Exception("Restauración");
         if(ShouldHide(false,true,true,false,now.AddSeconds(2)) || !ShouldHide(false,true,false,false,now.AddSeconds(3)))
             throw new Exception("Espera tras interacción");
         if(ShouldHide(false,false,false,false,now) || !ShouldHide(true,true,true,true,now))
             throw new Exception("Pantalla completa");
+        Conceal(true);
+        Pin(true,false);
+        if(concealed || !expanded || !pill.IsVisible) throw new Exception("Fijar desde el panel");
         SetModes(false,true,0,false);
         if(expanded || !pinned) throw new Exception("Pausa de fijación");
         SetModes(false,false,0,false);

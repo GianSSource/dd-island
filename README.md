@@ -113,4 +113,4 @@ En **Panel de Isla → General** o con clic derecho puedes activar dos opciones 
 - **Fijar isla abierta** mantiene la vista expandida al retirar el cursor o cambiar de aplicación. También puedes usar la chincheta. El modo lectura pausa la fijación hasta que salgas de él.
 - **Ocultación inteligente** oculta la isla cuando se superpone a la ventana activa. Para verla temporalmente, mantén el cursor un instante en el borde superior donde estaba la isla y baja hacia ella.
 
-Con ambas opciones activas, la isla vuelve a aparecer expandida cuando queda espacio. En juegos o videos a pantalla completa tiene prioridad **Ocultar en pantalla completa**. Si la isla está oculta, puedes abrir el panel desde la bandeja del sistema.
+La chincheta tiene prioridad sobre la ocultación inteligente. Al desfijar la isla se recupera automáticamente la preferencia de ocultación anterior. En juegos o videos a pantalla completa tiene prioridad **Ocultar en pantalla completa**. Si la isla está oculta, puedes abrir el panel desde la bandeja del sistema.
