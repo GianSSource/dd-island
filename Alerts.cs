@@ -29,8 +29,9 @@ partial class Isla {
         Get<Grid>("header").Visibility=Visibility.Visible;
         ResizeIsland();
     }
-    void Notice(string glyph,string title,string detail,Brush color) {
-        if(!alerts || !window.IsVisible) return;
+    void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false) {
+        if((!fromApp && !alerts) || !window.IsVisible) return;
+        showingApp=fromApp;
         Get<TextBlock>("symbol").Text=glyph;
         Get<TextBlock>("symbol").Foreground=Get<TextBlock>("status").Foreground=color;
         Get<TextBlock>("device").Text=title;
@@ -86,7 +87,7 @@ partial class Isla {
         var toggle=new MenuItem{Header="Avisos de Bluetooth y batería",IsCheckable=true,IsChecked=alerts};
         toggle.Click+=delegate {
             alerts=toggle.IsChecked;
-            if(!alerts) HideNotice();
+            if(!alerts && !showingApp) HideNotice();
             Registry.SetValue(settings,"Alerts",alerts?1:0);
         };
         menu.Items.Add(toggle);

@@ -41,3 +41,11 @@ La prueba también comprueba las salidas, la lectura del volumen y las sesiones 
 Isla muestra durante tres segundos los cambios de conexión de Bluetooth clásico y de bajo consumo que informa Windows. En equipos con batería también avisa al conectar o retirar el cargador. Los dispositivos que ya están conectados al abrir Isla no generan avisos.
 
 Haz clic derecho y elige «Probar aviso» para ver una muestra. Desmarca «Avisos de Bluetooth y batería» para silenciarlos. Las transiciones respetan la preferencia de animaciones de Windows.
+
+## Notificaciones de aplicaciones
+
+En el menú de clic derecho abre «Notificaciones de aplicaciones». «Probar con un ejemplo» usa datos ficticios. La integración viene apagada. «Activar avisos de Windows» solicita confirmación y, si hace falta, permiso del sistema para acceder a las notificaciones de todas las aplicaciones.
+
+Mientras esté activa, Isla consulta el centro de notificaciones cada dos segundos, ignora los avisos anteriores al inicio de la escucha y agrupa los que aparecen en una consulta. Solo muestra la aplicación y «Nuevo aviso» salvo que actives «Mostrar también el título». La primera línea puede contener información privada. No se guardan mensajes en disco. Desactivar la función detiene la consulta sin cambiar permisos de Windows.
+
+Las aplicaciones deben enviar sus avisos al centro de notificaciones. Los avisos exclusivamente internos o retirados entre consultas pueden no aparecer, y algunos silenciados por Windows pueden seguir llegando a Isla.

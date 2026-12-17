@@ -107,9 +107,11 @@ partial class Isla {
             timeout.Start();
             window.Dispatcher.BeginInvoke(new Action(async delegate {
                 try {
+                    TestNotifications();
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
-                    Notice("\uE702","Prueba","Bluetooth",System.Windows.Media.Brushes.LightSkyBlue);
+                    AppBanner("Mensajes","Texto de prueba",1,false);
+                    if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
                     await System.Threading.Tasks.Task.Delay(350);
                     if(!dismiss.IsEnabled || !Get<Grid>("notice").IsVisible) throw new Exception("Aviso no visible");
                     await System.Threading.Tasks.Task.Delay(3000);
@@ -142,7 +144,7 @@ partial class Isla {
                         dragging=false;
                         Timeline(session);
                     }
-                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)+" Avance: "+seek.IsEnabled+" Bluetooth: "+watchers.FindAll(w=>w.Status==Windows.Devices.Enumeration.DeviceWatcherStatus.EnumerationCompleted).Count); if(audio.Level<0) throw new Exception("Audio no disponible");
+                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)+" Avance: "+seek.IsEnabled+" Permiso: "+PermissionStatus()+" Bluetooth: "+watchers.FindAll(w=>w.Status==Windows.Devices.Enumeration.DeviceWatcherStatus.EnumerationCompleted).Count); if(audio.Level<0) throw new Exception("Audio no disponible");
                     app.Shutdown(!running && remaining>0 && expanded ? 0 : 1);
                 } catch(Exception e) {System.IO.File.WriteAllText("test-error.txt",e.ToString()); app.Shutdown(5);}
             }));
@@ -151,6 +153,7 @@ partial class Isla {
         var menu=new ContextMenu();
         Configure(menu);
         AlertMenu(menu);
+        NotificationMenu(menu);
         StartAlerts();
         var hide=new MenuItem{Header="Ocultar en la bandeja"};
         hide.Click+=delegate {window.Hide();};
