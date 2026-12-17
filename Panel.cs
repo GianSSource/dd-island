@@ -96,6 +96,8 @@ partial class Isla {
         }
         switch(section) {
             case 0:
+                Switch("Fijar isla abierta",pinOption,"Se mantiene expandida al retirar el cursor. Lectura pausa la fijación.");
+                Switch("Ocultación inteligente",smartOption,"Si tapa la ventana activa, se oculta. Acerca el cursor al borde superior para verla.");
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Iniciar con Windows",startupOption);
@@ -127,6 +129,7 @@ partial class Isla {
     void TestPanel() {
         var menu=new ContextMenu();
         SetupFullscreen(menu);
+        TestVisibility();
         quietOption=new MenuItem{Header="No molestar"};
         readingOption=new MenuItem();
         counterOption=new MenuItem();

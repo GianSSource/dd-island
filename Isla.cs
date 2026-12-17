@@ -80,16 +80,16 @@ partial class Isla {
         }
         Update();
     }
-    void Show() { Conceal(false); Position(); window.Show(); Expand(false); }
+    void Show() { revealUntil=DateTime.UtcNow.AddSeconds(2); Conceal(false); Position(); window.Show(); Expand(FixedOpen); }
     void Init() {
         using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.xaml"))
             window=(Window)XamlReader.Load(stream);
         pill=Get<Border>("pill");
         panel=Get<StackPanel>("panel");
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
-            if(!e.Handled && !InControl(e.OriginalSource)) { hoverTimer.Stop(); Expand(!expanded); }
+            if(!e.Handled && !InControl(e.OriginalSource)) { hoverTimer.Stop(); if(!FixedOpen) Expand(!expanded); }
         };
-        window.Deactivated += delegate { if(expanded && !popup.IsOpen && !shelfMenu) Expand(false); };
+        window.Deactivated += delegate { if(!FixedOpen && expanded && !popup.IsOpen && !shelfMenu) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
         Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
         Media("down",174); Media("up",175); SetupPlayer(); InitWidgets();
@@ -196,8 +196,8 @@ partial class Isla {
             tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
             tray.Visible=true;
             tick.Interval=TimeSpan.FromMilliseconds(500);
-            tick.Tick+=delegate {CheckFullscreen(); CheckQuietTime(); Update(); if (++poll % 4 == 0 && !concealed && (!reading || expanded)) RefreshMedia();};
-            tick.Start();
+            tick.Tick+=delegate {CheckQuietTime(); Update(); if (++poll % 4 == 0 && !concealed && (!reading || expanded)) RefreshMedia();};
+            tick.Start();visibilityTimer.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
             Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--panel")>=0) window.Dispatcher.BeginInvoke(new Action(delegate {OpenPanel(0);}));

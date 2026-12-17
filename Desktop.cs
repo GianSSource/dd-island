@@ -41,12 +41,12 @@ partial class Isla {
         menu.Items.Add(hover);
         hoverTimer.Tick+=delegate {
             hoverTimer.Stop();
-            if(!reading && hover.IsChecked && !shelfMenu && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
+            if(!pinned && !reading && hover.IsChecked && !shelfMenu && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
         };
         Action delay=delegate {
             hoverTimer.Stop();
             hoverTimer.Interval=TimeSpan.FromMilliseconds(pill.IsMouseOver?260:500);
-            if(!reading && hover.IsChecked) hoverTimer.Start();
+            if(!pinned && !reading && hover.IsChecked) hoverTimer.Start();
         };
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};

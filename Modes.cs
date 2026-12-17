@@ -55,7 +55,7 @@ partial class Isla {
         }
         PaintMode("moon",dnd,"No molestar",Color.FromRgb(196,181,253));
         PaintMode("book",reading,"Modo lectura",Color.FromRgb(255,211,151));
-        Expand(entering?false:expanded);
+        Expand(entering?false:FixedOpen || expanded);
         ApplyTint();
     }
     void PaintMode(string name,bool enabled,string label,Color color) {

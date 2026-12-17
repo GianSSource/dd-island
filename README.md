@@ -105,3 +105,12 @@ En **Panel de Isla → Apariencia** elige la muesca anclada al borde superior o 
 - **Enfoque** conserva el temporizador de 25 minutos.
 
 Al cambiar el volumen principal, aparece brevemente un control vertical en el borde izquierdo. Puedes arrastrarlo o usar la rueda sobre la isla contraída. El indicador se puede desactivar en Apariencia y no se muestra en No molestar, Lectura o durante la ocultación automática. El indicador propio de Windows puede seguir apareciendo.
+
+## Fijación y ocultación inteligente
+
+En **Panel de Isla → General** o con clic derecho puedes activar dos opciones independientes. Ambas vienen desactivadas y conservan tu elección entre sesiones.
+
+- **Fijar isla abierta** mantiene la vista expandida al retirar el cursor o cambiar de aplicación. También puedes usar la chincheta. El modo lectura pausa la fijación hasta que salgas de él.
+- **Ocultación inteligente** oculta la isla cuando se superpone a la ventana activa. Para verla temporalmente, mantén el cursor un instante en el borde superior donde estaba la isla y baja hacia ella.
+
+Con ambas opciones activas, la isla vuelve a aparecer expandida cuando queda espacio. En juegos o videos a pantalla completa tiene prioridad **Ocultar en pantalla completa**. Si la isla está oculta, puedes abrir el panel desde la bandeja del sistema.

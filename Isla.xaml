@@ -40,6 +40,7 @@
 </StackPanel>
 <StackPanel Name="wave" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28,0,0,0" IsHitTestVisible="False"/>
 <StackPanel Name="modeButtons" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+<Button Name="pin" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0" ToolTip="Fijar isla abierta">&#xE718;</Button>
 <Button Name="moon" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0">&#xE708;</Button>
 <Button Name="gear" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0" ToolTip="Panel de Isla">&#xE713;</Button>
 <Button Name="book" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15">&#xE736;</Button>
