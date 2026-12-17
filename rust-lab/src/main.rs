@@ -1,8 +1,10 @@
 #![windows_subsystem = "windows"]
+mod media;
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
     mem::{size_of, zeroed},
     ptr::{null, null_mut},
+    time::{Duration, Instant},
 };
 use windows_sys::{
     core::w,
@@ -62,14 +64,15 @@ unsafe fn label(dc: HDC, x: i32, y: i32, size: i32, color: u32, text: &str) {
     DeleteObject(font);
 }
 unsafe fn ring(dc: HDC, x: i32, name: &str, value: Option<u32>, color: u32) {
+    let radius = if x > WIDTH { 31 } else { 21 };
     for (n, c) in [(100, 0x403732), (value.unwrap_or(0), color)] {
         if n == 0 {
             continue;
         }
-        let pen = CreatePen(PS_SOLID, 3, c);
+        let pen = CreatePen(PS_SOLID, if radius > 21 { 5 } else { 3 }, c);
         let old = SelectObject(dc, pen);
-        MoveToEx(dc, x, 9, null_mut());
-        AngleArc(dc, x, 30, 21, 90.0, -3.6 * n as f32);
+        MoveToEx(dc, x, 30 - radius, null_mut());
+        AngleArc(dc, x, 30, radius as u32, 90.0, -3.6 * n as f32);
         SelectObject(dc, old);
         DeleteObject(pen);
     }
@@ -83,74 +86,386 @@ unsafe fn ring(dc: HDC, x: i32, name: &str, value: Option<u32>, color: u32) {
         &value.map_or("—".into(), |n| format!("{n}%")),
     );
 }
-unsafe fn draw(hwnd: HWND) {
-    let mut ps = zeroed();
-    let out = BeginPaint(hwnd, &mut ps);
-    let dc = CreateCompatibleDC(out);
-    let bmp = CreateCompatibleBitmap(out, WIDTH, HEIGHT);
-    let old = SelectObject(dc, bmp);
-    let bg = CreateSolidBrush(0x100d0c);
+
+unsafe fn icon(dc: HDC, x: i32, y: i32, size: i32, code: u16) {
+    let f = CreateFontW(
+        -size,
+        0,
+        0,
+        0,
+        400,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        4,
+        0,
+        w!("Segoe MDL2 Assets"),
+    );
+    let old = SelectObject(dc, f);
+    SetTextColor(dc, 0xf6f6f6);
+    TextOutW(dc, x, y - size / 2, &code, 1);
+    SelectObject(dc, old);
+    DeleteObject(f);
+}
+unsafe fn text(dc: HDC, x: i32, y: i32, width: i32, size: i32, color: u32, value: &str) {
+    if value.is_empty() {
+        return;
+    }
+    let font = CreateFontW(-size, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 4, 0, w!("Segoe UI"));
+    let old = SelectObject(dc, font);
+    SetTextAlign(dc, TA_LEFT);
+    SetTextColor(dc, color);
+    let mut chars: Vec<u16> = value.encode_utf16().take(512).chain([0]).collect();
+    let mut rect = RECT {
+        left: x,
+        top: y,
+        right: x + width,
+        bottom: y + size + 8,
+    };
+    DrawTextW(
+        dc,
+        chars.as_mut_ptr(),
+        -1,
+        &mut rect,
+        DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX,
+    );
+    SelectObject(dc, old);
+    DeleteObject(font);
+    SetTextAlign(dc, TA_CENTER);
+}
+unsafe fn bar(dc: HDC, x: i32, y: i32, width: i32, h: i32, color: u32) {
+    let brush = CreateSolidBrush(color);
     FillRect(
         dc,
         &RECT {
-            left: 0,
-            top: 0,
-            right: WIDTH,
-            bottom: HEIGHT,
+            left: x,
+            top: y,
+            right: x + width,
+            bottom: y + h,
         },
-        bg,
+        brush,
     );
-    DeleteObject(bg);
-    SetBkMode(dc, TRANSPARENT as i32);
-    SetTextAlign(dc, TA_CENTER);
-    let mut time = zeroed();
-    GetLocalTime(&mut time);
-    label(
-        dc,
-        47,
-        9,
-        21,
-        0xffffff,
-        &format!("{:02}:{:02}", time.wHour, time.wMinute),
-    );
-    label(dc, 47, 35, 10, 0xc6ef83, "ISLA LAB");
-    let s = SAMPLE.get();
-    ring(dc, 112, "CPU", s.cpu, 0xc6ef83);
-    ring(dc, 168, "RAM", s.ram, 0xffaeba);
-    for (x, icon) in [(223, "\u{e892}"), (265, "\u{e768}"), (307, "\u{e893}")] {
-        let font = CreateFontW(
-            -18,
-            0,
-            0,
-            0,
-            400,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            5,
-            0,
-            w!("Segoe MDL2 Assets"),
-        );
-        let prev = SelectObject(dc, font);
-        SetTextColor(dc, 0xffffff);
-        TextOutW(
-            dc,
-            x,
-            21,
-            icon.encode_utf16().collect::<Vec<_>>().as_ptr(),
-            1,
-        );
-        SelectObject(dc, prev);
-        DeleteObject(font);
+    DeleteObject(brush);
+}
+fn stamp(s: f64) -> String {
+    let n = s as u64;
+    format!("{}:{:02}", n / 60, n % 60)
+}
+fn fraction(x: i32) -> f64 {
+    ((x - 62) as f64 / 200.).clamp(0., 1.)
+}
+fn volume_at(y: i32) -> f32 {
+    ((158 - y) as f32 / 98.).clamp(0., 1.)
+}
+const FULL: i32 = 590;
+const TALL: i32 = 226;
+const Y: i32 = 310;
+const PALE: u32 = 0xc6ef83;
+struct App {
+    feed: media::Feed,
+    sound: Option<media::Sound>,
+    track: media::Track,
+    waves: [f32; 50],
+    open: bool,
+    anim: f32,
+    last: Instant,
+    drag: Option<(String, f64)>,
+    volume_drag: bool,
+    flyout: bool,
+    remaining: bool,
+    paused_until: Option<Instant>,
+}
+impl App {
+    fn new() -> Self {
+        Self {
+            feed: media::Feed::start(),
+            sound: media::Sound::connect().ok(),
+            track: Default::default(),
+            waves: [0.; 50],
+            open: false,
+            anim: 0.,
+            last: Instant::now(),
+            drag: None,
+            volume_drag: false,
+            flyout: false,
+            remaining: false,
+            paused_until: None,
+        }
     }
-    BitBlt(out, 0, 0, WIDTH, HEIGHT, dc, 0, 0, SRCCOPY);
-    SelectObject(dc, old);
-    DeleteObject(bmp);
-    DeleteDC(dc);
-    EndPaint(hwnd, &ps);
+    fn flip(&mut self) {
+        self.open = !self.open;
+        self.flyout = false;
+        self.last = Instant::now();
+    }
+    fn tick(&mut self) {
+        let now = Instant::now();
+        let delta = now.duration_since(self.last).as_secs_f32() / 0.23;
+        self.last = now;
+        self.anim = (self.anim + if self.open { delta } else { -delta }).clamp(0., 1.);
+        let t = self.feed.current();
+        if t.id != self.track.id {
+            self.waves.fill(0.);
+            self.drag = None;
+            self.paused_until = None;
+        }
+        self.track = t;
+        if self.paused_until.is_some_and(|until| now > until) {
+            self.drag = None;
+            self.paused_until = None;
+        }
+        if self.open && self.track.playing {
+            let peak = self.sound.as_ref().map_or(0., |s| s.peak().sqrt());
+            self.waves.rotate_left(1);
+            self.waves[49] = 0.34 * self.waves[48] + 0.66 * peak;
+        }
+    }
+    unsafe fn paint(&self, hwnd: HWND) {
+        let a = self.anim * self.anim * (3. - 2. * self.anim);
+        let width = WIDTH + ((FULL - WIDTH) as f32 * a) as i32;
+        let height = HEIGHT + ((TALL - HEIGHT) as f32 * a) as i32;
+        let screen = GetDC(null_mut());
+        let dc = CreateCompatibleDC(screen);
+        let mut info: BITMAPINFO = zeroed();
+        info.bmiHeader = BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height,
+            biPlanes: 1,
+            biBitCount: 32,
+            ..zeroed()
+        };
+        let mut bits = null_mut();
+        let bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, null_mut(), 0);
+        if bmp.is_null() {
+            DeleteDC(dc);
+            ReleaseDC(null_mut(), screen);
+            return;
+        }
+        let old = SelectObject(dc, bmp);
+        bar(dc, 0, 0, width, height, 0x0c0909);
+        SetBkMode(dc, TRANSPARENT as i32);
+        SetTextAlign(dc, TA_CENTER);
+        let time = {
+            let mut t = zeroed();
+            GetLocalTime(&mut t);
+            format!("{:02}:{:02}", t.wHour, t.wMinute)
+        };
+        let stats = SAMPLE.get();
+        let t = &self.track;
+        let play = if t.playing { 0xe769 } else { 0xe768 };
+        if a < 0.5 {
+            SetViewportOrgEx(dc, (width - WIDTH) / 2, (height - HEIGHT) / 2, null_mut());
+            label(dc, 47, 9, 21, 0xffffff, &time);
+            label(dc, 47, 35, 10, PALE, "ISLA LAB");
+            ring(dc, 112, "CPU", stats.cpu, PALE);
+            ring(dc, 168, "RAM", stats.ram, 0xffaeba);
+            for (x, i) in [(223, 0xe892), (265, play), (307, 0xe893)] {
+                icon(dc, x, 30, 18, i);
+            }
+        } else {
+            SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
+            label(dc, 46, 10, 14, 0xececec, &time);
+            icon(dc, 295, 19, 13, 0xe70e);
+            label(dc, 520, 12, 11, PALE, "ISLA LAB   0.2");
+            bar(dc, 326, 46, 1, 155, 0x302d2d);
+            let accent = if t.accent == 0 { PALE } else { t.accent };
+            icon(dc, 59, 80, 30, 0xe8d6);
+            text(
+                dc,
+                110,
+                54,
+                202,
+                18,
+                0xffffff,
+                if t.title.is_empty() {
+                    "Sin reproducción"
+                } else {
+                    &t.title
+                },
+            );
+            text(dc, 110, 82, 198, 14, 0xc5bbbb, &t.artist);
+            let pos = self
+                .drag
+                .as_ref()
+                .map_or(t.position(), |(_, f)| f * t.duration);
+            let f = if t.duration > 0. {
+                pos / t.duration
+            } else {
+                0.
+            };
+            let end = if t.failed {
+                "Error".into()
+            } else if t.duration == 0. {
+                "—".into()
+            } else if self.remaining {
+                format!("−{}", stamp(t.duration - pos))
+            } else {
+                stamp(t.duration)
+            };
+            label(dc, 37, 136, 11, 0xd8d1d1, &stamp(pos));
+            label(dc, 287, 136, 11, 0xd8d1d1, &end);
+            for (i, v) in self.waves.iter().enumerate() {
+                let h = 2 + (v * 10.) as i32;
+                bar(
+                    dc,
+                    62 + i as i32 * 4,
+                    143 - h,
+                    3,
+                    h * 2,
+                    if (i as f64 + 0.5) / 50. <= f {
+                        accent
+                    } else {
+                        0x5e5656
+                    },
+                );
+            }
+            if t.seekable {
+                bar(dc, 61 + (200. * f) as i32, 131, 3, 24, 0xffffff);
+            }
+            let muted = self.sound.as_ref().is_some_and(|s| s.muted());
+            for (x, i) in [
+                (47, if muted { 0xe74f } else { 0xe995 }),
+                (105, 0xe892),
+                (162, play),
+                (219, 0xe893),
+                (277, 0xe7f5),
+            ] {
+                icon(dc, x, 188, if x == 162 { 27 } else { 18 }, i);
+            }
+            label(dc, 457, 57, 14, 0xf5f3f3, "Rendimiento");
+            SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2 + 85, null_mut());
+            ring(dc, 411, "CPU", stats.cpu, PALE);
+            ring(dc, 503, "RAM", stats.ram, 0xffaeba);
+            SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
+            label(
+                dc,
+                457,
+                164,
+                12,
+                0xbeb5b5,
+                if t.seekable {
+                    "Arrastra la onda para buscar"
+                } else if t.id.is_empty() {
+                    "Sin sesión multimedia"
+                } else {
+                    "Posición de solo lectura"
+                },
+            );
+            if self.flyout {
+                let level = self.sound.as_ref().and_then(|s| s.level());
+                let n = (98. * level.unwrap_or(0.)) as i32;
+                bar(dc, 25, 32, 44, 137, 0x272121);
+                label(
+                    dc,
+                    47,
+                    37,
+                    12,
+                    0xffffff,
+                    &level.map_or("—".into(), |v| format!("{:.0}%", v * 100.)),
+                );
+                bar(dc, 44, 60, 6, 98, 0x544747);
+                bar(dc, 44, 158 - n, 6, n, accent);
+                bar(dc, 40, 156 - n, 14, 4, 0xffffff);
+            }
+        }
+        SetViewportOrgEx(dc, 0, 0, null_mut());
+        GdiFlush();
+        let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (width * height) as usize);
+        if a >= 0.5 {
+            if let Some(art) = &t.cover {
+                for y in 0i32..74 {
+                    for x in 0i32..74 {
+                        if self.flyout && (3..47).contains(&x) {
+                            continue;
+                        }
+                        let dx = (x - 37).abs().saturating_sub(23).max(0);
+                        let dy = (y - 37).abs().saturating_sub(23).max(0);
+                        let xx = 22 + x + (width - FULL) / 2;
+                        let yy = 43 + y + (height - TALL) / 2;
+                        if dx * dx + dy * dy <= 196 && xx >= 0 && yy >= 0 {
+                            pixels[(yy * width + xx) as usize] = art[(74 * y + x) as usize];
+                        }
+                    }
+                }
+            }
+        }
+        for pixel in pixels.iter_mut() {
+            *pixel = (*pixel & 0xffffff) | 0xfb000000;
+        }
+        let r = 28;
+        for y in 0..r {
+            for x in 0..r {
+                let d = ((r - x) as f32 - 0.5).hypot((r - y) as f32 - 0.5);
+                let opacity = (r as f32 + 0.5 - d).clamp(0., 1.);
+                for xx in [x, width - 1 - x] {
+                    for yy in [y, height - 1 - y] {
+                        let p = &mut pixels[(yy * width + xx) as usize];
+                        *p =
+                            u32::from_le_bytes(p.to_le_bytes().map(|c| (c as f32 * opacity) as u8));
+                    }
+                }
+            }
+        }
+        #[cfg(test)]
+        if hwnd.is_null() {
+            if let Some(path) = std::env::var_os("ISLA_LAB_PREVIEW") {
+                let rgba: Vec<u8> = pixels
+                    .iter()
+                    .flat_map(|p| {
+                        let [b, g, r, a] = p.to_le_bytes();
+                        [r, g, b, a]
+                    })
+                    .collect();
+                image::save_buffer(
+                    path,
+                    &rgba,
+                    width as u32,
+                    height as u32,
+                    image::ColorType::Rgba8,
+                )
+                .unwrap();
+            }
+            SelectObject(dc, old);
+            DeleteObject(bmp);
+            DeleteDC(dc);
+            ReleaseDC(null_mut(), screen);
+            return;
+        }
+        let dest = POINT {
+            x: (GetSystemMetrics(SM_CXSCREEN) - width) / 2,
+            y: Y,
+        };
+        let blend = BLENDFUNCTION {
+            BlendOp: AC_SRC_OVER as u8,
+            BlendFlags: 0,
+            SourceConstantAlpha: 255,
+            AlphaFormat: AC_SRC_ALPHA as u8,
+        };
+        let shown = UpdateLayeredWindow(
+            hwnd,
+            screen,
+            &dest,
+            &SIZE {
+                cx: width,
+                cy: height,
+            },
+            dc,
+            &POINT { x: 0, y: 0 },
+            0,
+            &blend,
+            ULW_ALPHA,
+        );
+        if shown == 0 {
+            PostQuitMessage(4);
+        }
+        SelectObject(dc, old);
+        DeleteObject(bmp);
+        DeleteDC(dc);
+        ReleaseDC(null_mut(), screen);
+    }
 }
 fn media_key(x: i32) -> Option<u8> {
     match x {
@@ -160,28 +475,168 @@ fn media_key(x: i32) -> Option<u8> {
         _ => None,
     }
 }
+
+thread_local! {static STATE:RefCell<Option<App>>=const{RefCell::new(None)};}
+unsafe fn key(k: u8) {
+    keybd_event(k, 0, 0, 0);
+    keybd_event(k, 0, KEYEVENTF_KEYUP, 0);
+}
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match msg {
-        WM_TIMER if w == 2 => {
-            DestroyWindow(hwnd);
-        }
-        WM_TIMER => {
-            sample();
-            InvalidateRect(hwnd, null(), 0);
-        }
-        WM_PAINT => draw(hwnd),
-        WM_LBUTTONUP => {
-            if let Some(key) = media_key(l as i16 as i32) {
-                keybd_event(key, 0, 0, 0);
-                keybd_event(key, 0, KEYEVENTF_KEYUP, 0);
-            }
-        }
         WM_RBUTTONUP => {
             DestroyWindow(hwnd);
+            return 0;
         }
-        WM_DESTROY => PostQuitMessage(0),
+        WM_TIMER if w == 2 => {
+            DestroyWindow(hwnd);
+            return 0;
+        }
+        WM_DESTROY => {
+            PostQuitMessage(0);
+            return 0;
+        }
+        WM_TIMER | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL
+        | WM_CAPTURECHANGED => {}
         _ => return DefWindowProcW(hwnd, msg, w, l),
     }
+    STATE.with(|cell| {
+        let Ok(mut state) = cell.try_borrow_mut() else {
+            return;
+        };
+        let Some(app) = state.as_mut() else { return };
+        let x = l as i16 as i32;
+        let y = (l >> 16) as i16 as i32;
+        match msg {
+            WM_TIMER if w == 1 => {
+                sample();
+                if !app.volume_drag {
+                    app.sound = media::Sound::connect().ok();
+                }
+                if !app.open {
+                    app.tick();
+                }
+            }
+            WM_TIMER => {
+                app.tick();
+                if app.anim == 0. && !app.open {
+                    KillTimer(hwnd, 3);
+                } else if app.anim == 1. && app.open {
+                    SetTimer(
+                        hwnd,
+                        3,
+                        if app.track.playing || app.flyout {
+                            80
+                        } else {
+                            300
+                        },
+                        None,
+                    );
+                }
+                if app.flyout && !app.volume_drag {
+                    let mut p = zeroed();
+                    GetCursorPos(&mut p);
+                    ScreenToClient(hwnd, &mut p);
+                    if !(17..=76).contains(&p.x) || !(26..=214).contains(&p.y) {
+                        app.flyout = false;
+                    }
+                }
+            }
+            WM_LBUTTONDOWN => {
+                if app.anim == 0. || (app.anim == 1. && y < 31) {
+                    if app.anim == 0. {
+                        if let Some(k) = media_key(x) {
+                            key(k);
+                            return;
+                        }
+                    }
+                    app.flip();
+                    SetTimer(hwnd, 3, 16, None);
+                } else if app.anim == 1. {
+                    if app.flyout && (21..=73).contains(&x) && (49..=169).contains(&y) {
+                        app.volume_drag = true;
+                        SetCapture(hwnd);
+                        if let Some(sound) = &app.sound {
+                            sound.set(volume_at(y));
+                        }
+                    } else if (125..=160).contains(&y) {
+                        if (58..=265).contains(&x) && app.track.seekable {
+                            app.paused_until = None;
+                            app.drag = Some((app.track.id.clone(), fraction(x)));
+                            SetCapture(hwnd);
+                        } else if (266..=315).contains(&x) {
+                            app.remaining = !app.remaining;
+                        }
+                    } else if (168..=212).contains(&y) {
+                        match x {
+                            22..=72 => {
+                                if let Some(s) = &app.sound {
+                                    s.toggle()
+                                }
+                            }
+                            80..=130 => key(VK_MEDIA_PREV_TRACK as u8),
+                            137..=187 => key(VK_MEDIA_PLAY_PAUSE as u8),
+                            194..=244 => key(VK_MEDIA_NEXT_TRACK as u8),
+                            252..=302 => {
+                                let _ = std::process::Command::new("explorer.exe")
+                                    .arg("ms-settings:sound")
+                                    .spawn();
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+            WM_MOUSEMOVE => {
+                if app.volume_drag {
+                    if let Some(s) = &app.sound {
+                        s.set(volume_at(y));
+                    }
+                } else if let Some((_, f)) =
+                    app.drag.as_mut().filter(|_| app.paused_until.is_none())
+                {
+                    *f = fraction(x);
+                } else if app.anim == 1.
+                    && (22..=72).contains(&x)
+                    && (170..=209).contains(&y)
+                    && !app.flyout
+                {
+                    app.flyout = true;
+                    SetTimer(hwnd, 3, 80, None);
+                } else {
+                    return;
+                }
+            }
+            WM_MOUSEWHEEL if app.open => {
+                if let Some(s) = &app.sound {
+                    if let Some(v) = s.level() {
+                        s.set(v + (w >> 16) as i16 as f32 / 6000.);
+                    }
+                }
+            }
+            WM_LBUTTONUP => {
+                if app.volume_drag {
+                    app.volume_drag = false;
+                } else if let Some((id, f)) =
+                    app.drag.as_mut().filter(|_| app.paused_until.is_none())
+                {
+                    *f = fraction(x);
+                    app.feed.seek(id.clone(), *f);
+                    app.paused_until = Some(Instant::now() + Duration::from_millis(700));
+                }
+                if GetCapture() == hwnd {
+                    ReleaseCapture();
+                }
+            }
+            WM_CAPTURECHANGED => {
+                app.volume_drag = false;
+                if app.paused_until.is_none() {
+                    app.drag = None;
+                }
+            }
+            _ => return,
+        }
+        app.paint(hwnd);
+    });
     0
 }
 fn main() {
@@ -199,7 +654,7 @@ fn main() {
             std::process::exit(1)
         }
         let hwnd = CreateWindowExW(
-            WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
             class,
             w!("Isla Lab"),
             WS_POPUP,
@@ -215,11 +670,18 @@ fn main() {
         if hwnd.is_null() {
             std::process::exit(2)
         }
-        let region = CreateRoundRectRgn(0, 0, WIDTH + 1, HEIGHT + 1, HEIGHT, HEIGHT);
-        if SetWindowRgn(hwnd, region, 0) == 0 {
-            DeleteObject(region);
+        if !media::init() {
+            std::process::exit(3)
         }
+        let mut app = App::new();
         sample();
+        if std::env::args().any(|s| s == "--expanded") {
+            app.open = true;
+            app.anim = 1.;
+            SetTimer(hwnd, 3, 80, None);
+        }
+        app.paint(hwnd);
+        STATE.with(|cell| *cell.borrow_mut() = Some(app));
         SetTimer(hwnd, 1, 3000, None);
         if std::env::args().any(|s| s == "--bench") {
             SetTimer(hwnd, 2, 35000, None);
@@ -229,6 +691,9 @@ fn main() {
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+        }
+        if msg.wParam != 0 {
+            std::process::exit(msg.wParam as i32)
         }
     }
 }
@@ -240,6 +705,43 @@ mod tests {
         assert_eq!(utilization((10, 5), (110, 80)), Some(25));
         assert_eq!(utilization((5, 2), (5, 2)), None);
         assert_eq!(utilization((5, 2), (10, 8)), None);
+    }
+    #[test]
+    fn timeline() {
+        assert_eq!(fraction(62), 0.);
+        assert_eq!(fraction(212), 0.75);
+        assert_eq!(fraction(112), 0.25);
+        assert_eq!(fraction(300), 1.);
+        assert_eq!(volume_at(109), 0.5);
+        assert_eq!(stamp(125.), "2:05");
+    }
+    #[test]
+    fn expanded_preview() {
+        if std::env::var_os("ISLA_LAB_PREVIEW").is_none() {
+            return;
+        }
+        media::init();
+        let mut app = App::new();
+        app.anim = 1.;
+        app.open = true;
+        unsafe {
+            app.paint(null_mut());
+        }
+        app.track.title = "Horizonte".into();
+        app.track.artist = "Isla Lab".into();
+        app.track.duration = 244.;
+        app.track.seekable = true;
+        app.track.playing = true;
+        app.drag = Some(("demo".into(), 0.4));
+        for (i, v) in app.waves.iter_mut().enumerate() {
+            *v = (i as f32 * 0.46).sin().abs();
+        }
+        SAMPLE.set(Sample {
+            cpu: Some(36),
+            ram: Some(61),
+            ticks: None,
+        });
+        unsafe { app.paint(null_mut()) }
     }
     #[test]
     fn controls() {

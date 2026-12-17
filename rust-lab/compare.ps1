@@ -1,8 +1,10 @@
-param([string]$Binary = "$PSScriptRoot\target\release\isla-lab.exe")
+param([string]$Binary = "$PSScriptRoot\target\release\isla-lab.exe", [switch]$Expanded)
 $ErrorActionPreference = 'Stop'
 $stable = @(Get-Process -Name Isla | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId })
 if ($stable.Count -ne 1) { throw 'Abre una instancia de Isla.' }
-$lab = Start-Process -FilePath $Binary -ArgumentList '--bench' -WindowStyle Hidden -PassThru
+$options = @('--bench')
+if ($Expanded) { $options += '--expanded' }
+$lab = Start-Process -FilePath $Binary -ArgumentList $options -WindowStyle Hidden -PassThru
 if ($lab.WaitForExit(2000)) { throw "Error de inicio $($lab.ExitCode)" }
 $apps = @($stable[0], $lab)
 $initial = @{}
