@@ -14,6 +14,7 @@ partial class Isla {
     readonly DispatcherTimer dismiss=new DispatcherTimer {Interval=TimeSpan.FromSeconds(3)};
     readonly List<DeviceWatcher> watchers=new List<DeviceWatcher>();
     bool? plugged;
+    int? lastPercent;
     bool alerts=true;
     void ResizeIsland() {
         IEasingFunction ease=expanded?(IEasingFunction)new BackEase{Amplitude=0.36,EasingMode=EasingMode.EaseOut}:new CubicEase{EasingMode=EasingMode.EaseOut};
@@ -29,14 +30,16 @@ partial class Isla {
     }
     void HideNotice() {
         dismiss.Stop();
+        ResetBadges();
         Get<Grid>("notice").Visibility=Visibility.Collapsed;
         Get<Grid>("header").Visibility=Visibility.Visible;
         ResizeIsland();
     }
-    void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null) {
-        if(Quiet || (!fromApp && !alerts) || !window.IsVisible) return;
-        if(glyph!="\uE81C") RecordAlert(title,icon);
-        if(concealed) return;
+    bool Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null,bool preview=false) {
+        if(Quiet || (!fromApp && !alerts) || !window.IsVisible) return false;
+        if(!preview && glyph!="\uE81C") RecordAlert(title,icon);
+        if(concealed) return false;
+        ResetBadges();
         showingApp=fromApp;
         var logo=Get<Image>("appIcon");
         logo.Source=icon;
@@ -53,13 +56,83 @@ partial class Isla {
         ResizeIsland();
         if(SystemParameters.ClientAreaAnimation)
             banner.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(220)));
+        return true;
+    }
+    static bool LowCrossing(int? previous,int percent) {
+        return (previous>20 && percent<=20) || (previous>10 && percent<=10);
+    }
+    void ResetBadges() {
+        foreach(string id in new[]{"batteryBadge","radioBadge"}) {
+            var badge=Get<Grid>(id);
+            badge.BeginAnimation(UIElement.OpacityProperty,null);
+            badge.Visibility=Visibility.Collapsed;
+        }
+        var wave=Get<System.Windows.Shapes.Ellipse>("radioWave");
+        wave.BeginAnimation(UIElement.OpacityProperty,null);
+        wave.RenderTransform=Transform.Identity;
+        Get<Border>("batteryFill").RenderTransform=Transform.Identity;
+    }
+    void PowerNotice(bool online,int percent,bool low,bool preview=false) {
+        Brush tint=online?Brushes.Aquamarine:percent<=20?Ink("#FF606D"):Brushes.PeachPuff;
+        string label=online?"Cargador conectado":low?(percent<=10?"Batería crítica":"Batería baja"):"Usando batería";
+        if(!Notice("",label,percent+" %",tint,preview:preview)) return;
+        Get<TextBlock>("symbol").Visibility=Visibility.Collapsed;
+        var badge=Get<Grid>("batteryBadge");
+        badge.Visibility=Visibility.Visible;
+        Get<System.Windows.Shapes.Path>("chargeBolt").Visibility=online?Visibility.Visible:Visibility.Collapsed;
+        var fill=Get<Border>("batteryFill");
+        fill.Background=tint;
+        double fraction=percent/100.0;
+        var scale=new ScaleTransform(fraction,1);
+        fill.RenderTransform=scale;
+        if(!SystemParameters.ClientAreaAnimation) return;
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,new DoubleAnimation(online?0:1,fraction,TimeSpan.FromMilliseconds(750)){
+            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut}});
+        if(low) badge.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(1,.45,TimeSpan.FromMilliseconds(450)){
+            AutoReverse=true,RepeatBehavior=new RepeatBehavior(3)});
+    }
+    void RadioNotice(string name,bool connected,bool preview=false) {
+        Brush tint=connected?Ink("#7BC0FF"):Brushes.LightGray;
+        if(!Notice("",name,connected?"Conectado":"Desconectado",tint,preview:preview)) return;
+        Get<TextBlock>("symbol").Visibility=Visibility.Collapsed;
+        Get<Grid>("radioBadge").Visibility=Visibility.Visible;
+        Get<System.Windows.Shapes.Ellipse>("radioDisc").Fill=tint;
+        Get<System.Windows.Shapes.Path>("radioSlash").Visibility=connected?Visibility.Collapsed:Visibility.Visible;
+        var wave=Get<System.Windows.Shapes.Ellipse>("radioWave");
+        wave.Stroke=tint;wave.Opacity=0;
+        if(!SystemParameters.ClientAreaAnimation) return;
+        var scale=new ScaleTransform();
+        wave.RenderTransform=scale;
+        var duration=TimeSpan.FromMilliseconds(connected?740:520);
+        var count=new RepeatBehavior(connected?3:1);
+        var ripple=new DoubleAnimation(connected?.72:1,connected?1:.72,duration){RepeatBehavior=count};
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty,ripple);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty,ripple);
+        wave.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(1,0,duration){RepeatBehavior=count});
+    }
+    void TestBadges() {
+        if(LowCrossing(null,9) || LowCrossing(20,19) || !LowCrossing(21,20) || !LowCrossing(12,9))
+            throw new Exception("Umbrales de batería");
+        PowerNotice(true,63,false,true);
+        if(!Get<Grid>("batteryBadge").IsVisible || !Get<System.Windows.Shapes.Path>("chargeBolt").IsVisible)
+            throw new Exception("Indicador de carga");
+        PowerNotice(false,10,true,true);
+        if(Get<System.Windows.Shapes.Path>("chargeBolt").IsVisible) throw new Exception("Batería sin cargador");
+        RadioNotice("Prueba",true,true);
+        if(Get<Grid>("batteryBadge").IsVisible || !Get<Grid>("radioBadge").IsVisible) throw new Exception("Cambio de aviso");
+        RadioNotice("Prueba",false,true);
+        if(!Get<System.Windows.Shapes.Path>("radioSlash").IsVisible) throw new Exception("Desconexión Bluetooth");
+        HideNotice();
     }
     void Battery(bool present,Forms.PowerStatus p) {
-        if(!present || p.PowerLineStatus==Forms.PowerLineStatus.Unknown) {plugged=null; return;}
+        if(!present || p.PowerLineStatus==Forms.PowerLineStatus.Unknown) {plugged=null;lastPercent=null;return;}
         bool online=p.PowerLineStatus==Forms.PowerLineStatus.Online;
+        int percent=(int)Math.Round(p.BatteryLifePercent*100);
         if(plugged.HasValue && plugged.Value!=online)
-            Notice(online?"\uE945":"\uE83F",online?"Cargador conectado":"Usando batería",p.BatteryLifePercent.ToString("P0"),online?Brushes.Aquamarine:Brushes.PeachPuff);
-        plugged=online;
+            PowerNotice(online,percent,false);
+        else if(!online && LowCrossing(lastPercent,percent))
+            PowerNotice(false,percent,true);
+        plugged=online;lastPercent=percent;
     }
     void WatchBluetooth(string selector) {
         var watcher=DeviceInformation.CreateWatcher(selector,new string[0],DeviceInformationKind.AssociationEndpoint);
@@ -68,7 +141,7 @@ partial class Isla {
         watcher.Added+=delegate(DeviceWatcher sender,DeviceInformation device) {
             string id=device.Id, name=String.IsNullOrWhiteSpace(device.Name)?"Bluetooth":device.Name;
             window.Dispatcher.BeginInvoke(new Action(delegate {
-                if(ready && !names.ContainsKey(id)) Notice("\uE702",name,"Conectado",Brushes.LightSkyBlue);
+                if(ready && !names.ContainsKey(id)) RadioNotice(name,true);
                 names[id]=name;
             }));
         };
@@ -77,7 +150,7 @@ partial class Isla {
             string id=change.Id;
             window.Dispatcher.BeginInvoke(new Action(delegate {
                 string name;
-                if(ready && names.TryGetValue(id,out name)) Notice("\uE702",name,"Desconectado",Brushes.LightGray);
+                if(ready && names.TryGetValue(id,out name)) RadioNotice(name,false);
                 names.Remove(id);
             }));
         };
@@ -103,8 +176,17 @@ partial class Isla {
         alertOption=toggle;
         menu.Items.Add(toggle);
         var preview=new MenuItem{Header="Probar aviso"};
-        preview.Click+=delegate {Notice("\uE702","Vista previa","Bluetooth",Brushes.LightSkyBlue);};
-        menu.Opened+=delegate {preview.IsEnabled=alerts;};
+        Action<string,Action> add=delegate(string label,Action show) {
+            var entry=new MenuItem{Header=label};
+            entry.Click+=delegate {show();};
+            preview.Items.Add(entry);
+        };
+        add("Cargador conectado",()=>PowerNotice(true,63,false,true));
+        add("Usando batería",()=>PowerNotice(false,62,false,true));
+        add("Batería baja",()=>PowerNotice(false,15,true,true));
+        add("Bluetooth conectado",()=>RadioNotice("Auriculares",true,true));
+        add("Bluetooth desconectado",()=>RadioNotice("Auriculares",false,true));
+        menu.Opened+=delegate {preview.IsEnabled=alerts && !Quiet;};
         menu.Items.Add(preview);
         window.Closed+=delegate {
             foreach(var watcher in watchers) {

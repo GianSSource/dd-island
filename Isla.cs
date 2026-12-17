@@ -111,6 +111,7 @@ partial class Isla {
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
                     TestModes();
+                    TestBadges();
                     TestPanel();
                     TestWidgets();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();

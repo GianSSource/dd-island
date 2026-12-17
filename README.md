@@ -134,3 +134,7 @@ Usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update.ps1` desde
 ## Volumen y brillo
 
 Sobre la isla compacta o la cabecera abierta, gira la rueda para cambiar el volumen. Mantén Mayús mientras giras para ajustar el brillo del monitor principal en pasos de 3 puntos. También puedes arrastrar la barra mientras muestra el sol. El brillo requiere un monitor compatible con DDC/CI. La opción **Volumen y brillo** de Apariencia controla la visibilidad del indicador.
+
+## Avisos de batería y Bluetooth
+
+Con los avisos activos, haz clic derecho en la isla y abre **Probar aviso**. Las cinco vistas previas no se guardan en el historial. Al funcionar con batería, Isla avisa cuando el nivel baja al 20 % o al 10 %. Los modos Lectura y No molestar silencian estos avisos. Si desactivas las animaciones en Windows, los indicadores se muestran estáticos.

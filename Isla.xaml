@@ -60,6 +60,19 @@
 </Grid>
 <Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">
 <DockPanel VerticalAlignment="Center">
+<Grid Name="batteryBadge" Width="32" Height="28" Margin="0,0,9,0" Visibility="Collapsed">
+<Border BorderBrush="#B0FFFFFF" BorderThickness="1.4" CornerRadius="4" Width="28" Height="16" HorizontalAlignment="Left" Padding="2">
+<Border Name="batteryFill" CornerRadius="1.5" RenderTransformOrigin="0,0.5"/>
+</Border>
+<Border Width="2" Height="7" Background="#B0FFFFFF" CornerRadius="1" HorizontalAlignment="Right"/>
+<Path Name="chargeBolt" Data="M16,2 L8,15 L13,15 L11,26 L21,11 L16,11 Z" Stroke="#111417" StrokeThickness="1.2" Fill="White"/>
+</Grid>
+<Grid Name="radioBadge" Width="32" Height="32" Margin="0,0,9,0" Visibility="Collapsed">
+<Ellipse Name="radioWave" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5"/>
+<Ellipse Name="radioDisc" Width="23" Height="23"/>
+<Path Stroke="#10121A" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M12,12 L20,20 L16,24 L16,8 L20,12 L12,20"/>
+<Path Name="radioSlash" Stroke="#FF646E" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M7,7 L25,25"/>
+</Grid>
 <Image Name="appIcon" Visibility="Collapsed" Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
 <TextBlock Name="symbol" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Margin="0,0,9,0"/>
 <TextBlock Name="status" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="12"/>
