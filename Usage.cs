@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Globalization;
 using System.Windows.Controls;
+using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
@@ -77,16 +79,37 @@ partial class Isla {
     bool readingUsage;
     UsageRecord lastUsage;
     string usageHint;
+    static Geometry RingArc(double size,double stroke,int percent) {
+        if(percent<=0) return Geometry.Empty;
+        double c=size/2,r=c-stroke/2;
+        if(percent>=100) return new EllipseGeometry(new Point(c,c),r,r);
+        double a=percent*Math.PI/50;
+        var end=new Point(c+r*Math.Sin(a),c-r*Math.Cos(a));
+        var geometry=new StreamGeometry();
+        using(var ctx=geometry.Open()) {
+            ctx.BeginFigure(new Point(c,c-r),false,false);
+            ctx.ArcTo(end,new Size(r,r),0,percent>50,SweepDirection.Clockwise,true,false);
+        }
+        geometry.Freeze();
+        return geometry;
+    }
+    static void PaintRing(System.Windows.Shapes.Path arc,double size,int? left,bool weekly=false) {
+        int value=left??-1;
+        if(Equals(arc.Tag,value)) return;
+        arc.Tag=value;
+        arc.Data=RingArc(size,arc.StrokeThickness,value);
+        arc.Stroke=Ink(value<=10?"#FF7984":value<=25?"#FFCA76":weekly?"#B5A4FF":"#7DEAC6");
+    }
     bool CompactUsage(bool battery) {
         var power=Get<TextBlock>("power");
-        if(power.ToolTip!=null && (battery || expanded || !usageOption.IsChecked || lastUsage==null)) power.ToolTip=null;
-        if(battery || expanded || !usageOption.IsChecked || lastUsage==null) return false;
-        var limits=lastUsage.payload.rate_limits;
-        if(limits==null || limits.primary==null) {power.ToolTip=null;return false;}
-        var left=limits.primary.Available(DateTime.UtcNow);
-        if(!left.HasValue) {power.ToolTip=null;return false;}
-        power.Text="IA "+left+"%";
-        power.ToolTip=usageHint;
+        var limits=lastUsage==null?null:lastUsage.payload.rate_limits;
+        int? left=limits==null || limits.primary==null?null:limits.primary.Available(DateTime.UtcNow);
+        bool show=!battery && !expanded && usageOption.IsChecked && left.HasValue && power.Visibility==Visibility.Visible;
+        Get<Grid>("miniUsage").Visibility=show?Visibility.Visible:Visibility.Collapsed;
+        Get<StackPanel>("powerGroup").ToolTip=show?usageHint:null;
+        if(!show) return false;
+        PaintRing(Get<System.Windows.Shapes.Path>("miniUsageRing"),18,left);
+        power.Text=left+"%";
         return true;
     }
     void SetupUsage() {
@@ -98,14 +121,14 @@ partial class Isla {
         window.Closed+=delegate {usageClock.Stop();};
     }
     string DrawLimit(string id,string fallback,LimitWindow limit) {
-        var bar=Get<ProgressBar>(id+"Bar");
         int? left=limit==null?null:limit.Available(DateTime.UtcNow);
-        bar.Value=left??0;
-        bar.Foreground=Ink(left<=10?"#FF7984":left<=25?"#FFCA76":id=="short"?"#7DEAC6":"#B5A4FF");
+        PaintRing(Get<System.Windows.Shapes.Path>(id+"Ring"),52,left,id=="long");
+        Get<TextBlock>(id+"Value").Text=left.HasValue?left+"%":"—";
+        Get<TextBlock>(id+"Reset").Text=left.HasValue?"↻ "+limit.Reset.ToLocalTime().ToString("dd/MM HH:mm"):"Sin dato vigente";
         string name=limit==null || limit.window_minutes<=0?fallback:limit.window_minutes==10080?"Semana":
             limit.window_minutes%60==0?(limit.window_minutes/60)+" h":limit.window_minutes+" min";
         string label=name+" · "+(left.HasValue?left+" % libre · ↻ "+limit.Reset.ToLocalTime().ToString("dd/MM HH:mm"):"Sin dato vigente");
-        Get<TextBlock>(id+"Label").Text=label;
+        Get<TextBlock>(id+"Label").Text=name;
         return label;
     }
     async void RefreshUsage() {
@@ -130,6 +153,7 @@ partial class Isla {
         if(sample.Available(sample.Reset.AddMinutes(-1))!=44 || sample.Available(sample.Reset)!=null) throw new Exception("Cuota de Codex");
         sample.used_percent=null;
         if(sample.Available(sample.Reset.AddMinutes(-1))!=null) throw new Exception("Cuota ausente");
+        if(!RingArc(52,4,0).IsEmpty() || RingArc(52,4,50).Bounds.Height<47 || !(RingArc(18,2.5,100) is EllipseGeometry)) throw new Exception("Anillo de uso");
         Widget(7);
         if(!Get<StackPanel>("usageView").IsVisible) throw new Exception("Widget de uso");
         Widget(0);

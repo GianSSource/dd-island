@@ -63,7 +63,13 @@
 <Button Name="book" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15">&#xE736;</Button>
 </StackPanel>
 <TextBlock Name="activityMark" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,100,0" Visibility="Collapsed"/>
-<TextBlock Name="power" Foreground="#82EFC6" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+<StackPanel Name="powerGroup" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+<Grid Name="miniUsage" Width="18" Height="18" Margin="0,0,4,0" Visibility="Collapsed">
+<Ellipse Stroke="#42434C" StrokeThickness="2.5"/>
+<Path Name="miniUsageRing" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+</Grid>
+<TextBlock Name="power" Foreground="#82EFC6" FontSize="13" VerticalAlignment="Center"/>
+</StackPanel>
 </Grid>
 <Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">
 <DockPanel VerticalAlignment="Center">
@@ -136,12 +142,28 @@
 <Button Name="notesTab"/><Button Name="statsTab"/><Button Name="weatherTab"/><Button Name="usageTab"/>
 </UniformGrid>
 <StackPanel Name="usageView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center" Margin="3,0">
-<DockPanel Margin="0,0,0,5"><Button Name="refreshUsage" DockPanel.Dock="Right" Width="27" Height="23" FontFamily="Segoe MDL2 Assets" ToolTip="Volver a leer el registro local">&#xE72C;</Button>
-<TextBlock Text="ChatGPT · Codex" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
-<TextBlock Name="shortLabel" FontSize="12"/>
-<ProgressBar Name="shortBar" Height="5" Background="#373842" BorderThickness="0" Margin="0,4,0,7"/>
-<TextBlock Name="longLabel" FontSize="12"/>
-<ProgressBar Name="longBar" Height="5" Background="#373842" BorderThickness="0" Margin="0,4,0,7"/>
+<DockPanel Margin="0,0,0,2"><Button Name="refreshUsage" DockPanel.Dock="Right" Width="27" Height="23" FontFamily="Segoe MDL2 Assets" ToolTip="Volver a leer el registro local">&#xE72C;</Button>
+<TextBlock Text="ChatGPT · Codex · Restante" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+<UniformGrid Rows="1" Margin="0,0,0,3">
+<StackPanel>
+<Grid Width="52" Height="52" HorizontalAlignment="Center">
+<Ellipse Stroke="#34353F" StrokeThickness="4"/>
+<Path Name="shortRing" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+<TextBlock Name="shortValue" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="—"/>
+</Grid>
+<TextBlock Name="shortLabel" FontWeight="SemiBold" FontSize="11" TextAlignment="Center"/>
+<TextBlock Name="shortReset" FontSize="10" Foreground="#C2C3D0" TextAlignment="Center"/>
+</StackPanel>
+<StackPanel>
+<Grid Width="52" Height="52" HorizontalAlignment="Center">
+<Ellipse Stroke="#34353F" StrokeThickness="4"/>
+<Path Name="longRing" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+<TextBlock Name="longValue" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="—"/>
+</Grid>
+<TextBlock Name="longLabel" FontWeight="SemiBold" FontSize="11" TextAlignment="Center"/>
+<TextBlock Name="longReset" FontSize="10" Foreground="#C2C3D0" TextAlignment="Center"/>
+</StackPanel>
+</UniformGrid>
 <TextBlock Name="usageTokens" FontSize="11" Foreground="#DBDBEC"/>
 <TextBlock Name="usageStamp" FontSize="11" Foreground="#AFB0BE" Margin="0,2,0,0"/>
 </StackPanel>
