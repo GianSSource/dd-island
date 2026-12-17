@@ -35,13 +35,16 @@ partial class Isla {
         window.Left = area.Left + (area.Width-window.Width)*alignment/2;
     }
     void Expand(bool open) {
-        expanded = open;
-        panel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        var ease = new CubicEase { EasingMode=EasingMode.EaseOut };
-        var span = TimeSpan.FromMilliseconds(245);
-        pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(open?352:184,span){EasingFunction=ease});
-        pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(open?(hasTrack?352:265):42,span){EasingFunction=ease});
-        panel.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(0,1,span));
+        bool changed=expanded!=open;
+        expanded=open;
+        ResizeIsland();
+        if(changed) {
+            panel.Visibility=Visibility.Visible;
+            panel.IsHitTestVisible=open;
+            var fade=new DoubleAnimation(open?1:0,TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?(open?200:105):0));
+            fade.Completed+=delegate {if(!expanded) panel.Visibility=Visibility.Collapsed;};
+            panel.BeginAnimation(UIElement.OpacityProperty,fade);
+        }
         Update();
     }
     void Update() {
@@ -62,6 +65,7 @@ partial class Isla {
         Get<System.Windows.Shapes.Ellipse>("dot").Fill=running?System.Windows.Media.Brushes.Plum:System.Windows.Media.Brushes.MediumSpringGreen;
         var p=Forms.SystemInformation.PowerStatus;
         bool battery=(p.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery)==0 && p.BatteryLifePercent>=0 && p.BatteryLifePercent<=1;
+        Battery(battery,p);
         Get<TextBlock>("power").Text=battery?((p.PowerLineStatus==Forms.PowerLineStatus.Online?"⚡ ":"")+p.BatteryLifePercent.ToString("P0")):DateTime.Now.ToString("dd/MM");
     }
     void ToggleTimer() {
@@ -95,13 +99,21 @@ partial class Isla {
             Configure(new ContextMenu()); Expand(true); ToggleTimer(); ToggleTimer();
             window.Measure(new Size(390,404));
             window.Arrange(new Rect(0,0,390,404));
+            StartAlerts();
             Track(true);
             if(!(window.FindName("cover") is System.Windows.Media.ImageBrush)) return 3;
-            var timeout=new DispatcherTimer {Interval=TimeSpan.FromSeconds(8)};
+            var timeout=new DispatcherTimer {Interval=TimeSpan.FromSeconds(14)};
             timeout.Tick+=delegate {app.Shutdown(4);};
             timeout.Start();
             window.Dispatcher.BeginInvoke(new Action(async delegate {
                 try {
+                    AlertMenu(new ContextMenu());
+                    alerts=true; window.Opacity=0; window.Show();
+                    Notice("\uE702","Prueba","Bluetooth",System.Windows.Media.Brushes.LightSkyBlue);
+                    await System.Threading.Tasks.Task.Delay(350);
+                    if(!dismiss.IsEnabled || !Get<Grid>("notice").IsVisible) throw new Exception("Aviso no visible");
+                    await System.Threading.Tasks.Task.Delay(3000);
+                    if(dismiss.IsEnabled || !Get<Grid>("header").IsVisible) throw new Exception("El aviso no terminó");
                     var media=await Read(Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
                     media.GetCurrentSession(); manager=media; ListPlayers(); audio.Connect(); var devices=new ContextMenu(); audio.Populate(devices); audio.Peak();
                     if(Get<StackPanel>("wave").Children.Count!=6) throw new Exception("Medidor ausente");
@@ -130,7 +142,7 @@ partial class Isla {
                         dragging=false;
                         Timeline(session);
                     }
-                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)+" Avance: "+seek.IsEnabled); if(audio.Level<0) throw new Exception("Audio no disponible");
+                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)+" Avance: "+seek.IsEnabled+" Bluetooth: "+watchers.FindAll(w=>w.Status==Windows.Devices.Enumeration.DeviceWatcherStatus.EnumerationCompleted).Count); if(audio.Level<0) throw new Exception("Audio no disponible");
                     app.Shutdown(!running && remaining>0 && expanded ? 0 : 1);
                 } catch(Exception e) {System.IO.File.WriteAllText("test-error.txt",e.ToString()); app.Shutdown(5);}
             }));
@@ -138,6 +150,8 @@ partial class Isla {
         }
         var menu=new ContextMenu();
         Configure(menu);
+        AlertMenu(menu);
+        StartAlerts();
         var hide=new MenuItem{Header="Ocultar en la bandeja"};
         hide.Click+=delegate {window.Hide();};
         var quit=new MenuItem{Header="Salir"};

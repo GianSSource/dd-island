@@ -35,3 +35,9 @@ El menú inferior izquierdo permite seguir la sesión que Windows considera acti
 Las seis barras muestran el historial reciente del nivel de pico de la salida predeterminada, sin guardar audio. El volumen y el menú de salida afectan a Windows en general. Las aplicaciones que tienen una salida fija pueden seguir usando su dispositivo propio. Si el cambio directo no está disponible, usa Ajustes de sonido desde el mismo menú.
 
 La prueba también comprueba las salidas, la lectura del volumen y las sesiones disponibles. Requiere una salida activa y, si hay reproducción, un título accesible. Guarda los recuentos en isla-test.log.
+
+## Avisos de conexión
+
+Isla muestra durante tres segundos los cambios de conexión de Bluetooth clásico y de bajo consumo que informa Windows. En equipos con batería también avisa al conectar o retirar el cargador. Los dispositivos que ya están conectados al abrir Isla no generan avisos.
+
+Haz clic derecho y elige «Probar aviso» para ver una muestra. Desmarca «Avisos de Bluetooth y batería» para silenciarlos. Las transiciones respetan la preferencia de animaciones de Windows.

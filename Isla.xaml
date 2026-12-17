@@ -12,7 +12,7 @@
 <Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,10,0,0" Background="#08080A" CornerRadius="27" BorderThickness="1" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
 <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="3" Opacity=".32"/></Border.Effect>
 <Grid ClipToBounds="True">
-<Grid VerticalAlignment="Top" Height="40" Margin="16,0">
+<Grid Name="header" VerticalAlignment="Top" Height="40" Margin="16,0">
 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 <Ellipse Name="dot" Width="8" Height="8" Fill="#6DF2BA"/>
 <TextBlock Name="clock" FontSize="15" FontWeight="SemiBold" Margin="9,0,0,0"/>
@@ -20,7 +20,13 @@
 <StackPanel Name="wave" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
 <TextBlock Name="power" Foreground="#82EFC6" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
 </Grid>
-<StackPanel Name="panel" Width="314" VerticalAlignment="Top" Margin="0,43,0,0" Visibility="Collapsed">
+<Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">
+<DockPanel VerticalAlignment="Center">
+<TextBlock Name="symbol" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Margin="0,0,9,0"/>
+<TextBlock Name="status" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="12"/>
+<TextBlock Name="device" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+</DockPanel></Grid>
+<StackPanel Name="panel" Opacity="0" Width="314" VerticalAlignment="Top" Margin="0,43,0,0" Visibility="Collapsed">
 <Border Background="#19191D" CornerRadius="18" Padding="14,10">
 <Grid>
 <StackPanel><TextBlock Name="label" Text="CONCENTRACIÓN" Foreground="#BCB1FF" FontSize="10" FontWeight="SemiBold"/>
