@@ -1,4 +1,14 @@
-# Isla 1.9
+# Isla 2.0
+
+En **Panel → Perfiles**, elige Personal, Trabajo, Estudio, Juegos o Multimedia. Personal parte de tu configuración anterior. Cambia los ajustes en Apariencia y General. Cada perfil conserva su tema, color, forma, movimiento, opacidad, desenfoque de portada, borde luminoso, color de portada, expansión al pasar el cursor, miniislas, indicador lateral y ocultación inteligente y en pantalla completa.
+
+El desenfoque usa la portada en el fondo del reproductor ampliado. El valor cero lo desactiva. La ubicación y el tamaño siguen asociados al monitor. La chincheta, los permisos, los modos de concentración y los datos personales se mantienen independientes de los perfiles.
+
+Los atajos globales son opcionales. Con Ctrl + Alt + Mayús, pulsa 1 a 5 para cambiar de perfil, I para mostrar u ocultar la isla y P para abrir Perfiles. Si otro programa tiene reservado algún atajo, Isla libera el conjunto.
+
+Exportar guarda los cinco perfiles en JSON. Importar valida el archivo y pide confirmación antes de sustituirlos. Para conservar los anteriores, expórtalos primero.
+
+## Productividad
 
 Abre **Panel → Productividad** para buscar, copiar, marcar favoritos y administrar hasta 30 notas locales. En el widget Notas, pulsa **+** para crear una nota o **Todas** para volver al panel. Se guardan sin cifrar en el perfil de Windows.
 

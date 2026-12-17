@@ -81,6 +81,7 @@ partial class Isla {
         finally {if(version==lyricVersion) button.IsEnabled=hasTrack;}
     }
     void TintMedia() {
+        RefreshHaze();
         var brush=albumAccent as SolidColorBrush;
         var bg=Get<Border>("albumTint");
         bg.Background=null;

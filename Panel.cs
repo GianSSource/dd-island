@@ -13,8 +13,8 @@ partial class Isla {
     MenuItem hoverOption,startupOption,alertOption,counterOption;
     Slider warmthControl;
     readonly Dictionary<string,MenuItem> choicesMenu=new Dictionary<string,MenuItem>();
-    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial","Productividad"};
-    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión.","Notas locales y textos copiados durante esta sesión."};
+    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial","Productividad","Perfiles"};
+    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión.","Notas locales y textos copiados durante esta sesión.","Cambia de ambiente sin perder tus preferencias."};
     T UI<T>(string name) where T:FrameworkElement {return (T)dashboard.FindName(name);}
     static SolidColorBrush Ink(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
     void CreatePanel() {
@@ -107,6 +107,7 @@ partial class Isla {
                 Options("Monitor","Screen");
                 Options("Animaciones","Motion");
                 ThemeCards();
+                ProfileAppearance();
                 Switch("Borde luminoso",glowItem);
                 Switch("Color de la portada",albumItem);
                 Options("Ubicación","Dock");Options("Diseño","Shape");if(placement==0) Options("Posición","Position");Switch("Miniislas de actividad",miniOption,"Accesos al temporizador y a los archivos de la bandeja.");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen y brillo",hudOption,"Rueda para volumen · Mayús + rueda para brillo (DDC/CI).");break;
@@ -131,11 +132,13 @@ partial class Isla {
                 Switch("Extensión web",webToggle);break;
             case 4: RenderHistory();break;
             case 5: RenderProductivity();break;
+            case 6: RenderProfiles();break;
         }
     }
     void TestPanel() {
         var menu=new ContextMenu();
         SetupFullscreen(menu);
+        TestProfiles();
         TestPlacement();
         TestVisibility();
         TestSkins();

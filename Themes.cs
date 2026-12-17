@@ -29,7 +29,9 @@ partial class Isla {
     }
     void ApplySurface(int index) {
         skin=index;
-        pill.Background=Surface(skin);
+        var surface=Surface(skin);
+        if(baseOpacity<100) {surface=surface.Clone();surface.Opacity=baseOpacity/100.0;}
+        pill.Background=surface;
         var gradient=pill.Background as LinearGradientBrush;
         Brush edge=gradient==null?pill.Background:new SolidColorBrush(gradient.GradientStops[0].Color);
         Get<System.Windows.Shapes.Path>("earLeft").Fill=Get<System.Windows.Shapes.Path>("earRight").Fill=edge;
@@ -117,7 +119,7 @@ partial class Isla {
             ApplySurface(i);
             if(pill.Background==null || expanded!=open || pinned!=pin) throw new Exception("Estado al cambiar el tema");
             if(i==2 && !(pill.Background is LinearGradientBrush)) throw new Exception("Cristal");
-            if(i==1 && pill.Background!=Brushes.Black) throw new Exception("AMOLED");
+            if(i==1 && baseOpacity==100 && pill.Background!=Brushes.Black) throw new Exception("AMOLED");
         }
         glowItem.IsChecked=light; ApplySurface(saved);
     }

@@ -183,6 +183,7 @@ partial class Isla {
         SetupFullscreen(menu);
         AlertMenu(menu);
         NotificationMenu(menu);
+        SetupProfiles(menu);
         SetupPanel(menu);
         StartAlerts();
         var hide=new MenuItem{Header="Ocultar en la bandeja"};

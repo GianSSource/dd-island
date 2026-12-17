@@ -86,6 +86,9 @@
 <StackPanel Name="panel" Width="562" VerticalAlignment="Top" Margin="0,47,0,0" Visibility="Collapsed">
 <Grid Height="180">
 <Grid.ColumnDefinitions><ColumnDefinition Width="286"/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Grid ClipToBounds="True" IsHitTestVisible="False" Margin="-8,-4,-8,-4">
+<Image Name="haze" Stretch="UniformToFill" Opacity=".18" Visibility="Collapsed"/>
+</Grid>
 <Border Grid.Column="1" Background="#29292D" Width="1" Margin="0,4,0,5"/>
 <StackPanel>
 <Grid Name="mediaRow" Height="64" Background="Transparent" ToolTip="Desliza para cambiar de reproductor">
