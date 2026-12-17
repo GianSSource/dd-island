@@ -49,3 +49,4 @@ En el menú de clic derecho abre «Notificaciones de aplicaciones». «Probar co
 Mientras esté activa, Isla consulta el centro de notificaciones cada dos segundos, ignora los avisos anteriores al inicio de la escucha y agrupa los que aparecen en una consulta. Solo muestra la aplicación y «Nuevo aviso» salvo que actives «Mostrar también el título». La primera línea puede contener información privada. No se guardan mensajes en disco. Desactivar la función detiene la consulta sin cambiar permisos de Windows.
 
 Las aplicaciones deben enviar sus avisos al centro de notificaciones. Los avisos exclusivamente internos o retirados entre consultas pueden no aparecer, y algunos silenciados por Windows pueden seguir llegando a Isla.
+Los avisos muestran el icono que Windows proporciona para la aplicación. Si falta o se agrupan varias aplicaciones, se utiliza el símbolo genérico. La vista previa usa el icono local de WhatsApp o de la Calculadora cuando está disponible.

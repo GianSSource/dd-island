@@ -24,13 +24,56 @@ partial class Isla {
         if(count>1) return count+" avisos nuevos";
         return details && !String.IsNullOrWhiteSpace(title)?title.Replace('\r',' ').Replace('\n',' ').Trim():"Nuevo aviso";
     }
-    void AppBanner(string app,string title,int count,bool details) {
+    readonly Dictionary<string,ImageSource> icons=new Dictionary<string,ImageSource>();
+    async System.Threading.Tasks.Task<ImageSource> AppIcon(Windows.ApplicationModel.AppInfo app) {
+        if(app==null) return null;
+        try {
+            string id=app.AppUserModelId;
+            ImageSource cached;
+            if(!String.IsNullOrEmpty(id) && icons.TryGetValue(id,out cached)) return cached;
+            var logo=app.DisplayInfo.GetLogo(new Windows.Foundation.Size(64,64));
+            if(logo==null) return null;
+            using(var raw=await Read(logo.OpenReadAsync()))
+            using(var reader=new Windows.Storage.Streams.DataReader(raw)) {
+                if(raw.Size==0 || raw.Size>4194304) return null;
+                var bytes=new byte[await Read(reader.LoadAsync((uint)raw.Size))];
+                reader.ReadBytes(bytes);
+                var bitmap=new System.Windows.Media.Imaging.BitmapImage();
+                using(var stream=new System.IO.MemoryStream(bytes)) {
+                    bitmap.BeginInit();
+                    bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bitmap.DecodePixelWidth=64;
+                    bitmap.StreamSource=stream;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                }
+                if(!String.IsNullOrEmpty(id)) {
+                    if(icons.Count>=64) icons.Clear();
+                    icons[id]=bitmap;
+                }
+                return bitmap;
+            }
+        } catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex);return null;}
+    }
+    async System.Threading.Tasks.Task PreviewApp() {
+        foreach(string id in new[]{"5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App","Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"}) {
+            try {
+                var app=Windows.ApplicationModel.AppInfo.GetFromAppUserModelId(id);
+                var icon=await AppIcon(app);
+                if(icon==null) continue;
+                AppBanner(app.DisplayInfo.DisplayName,"Ejemplo",1,true,icon);
+                return;
+            } catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex);}
+        }
+        AppBanner("Mensajes","Ejemplo",1,true);
+    }
+    void AppBanner(string app,string title,int count,bool details,ImageSource icon=null) {
         string detail=Summary(title,count,details);
         // Keep the source readable even when a title is long.
         if(detail.Length>24) detail=new System.Globalization.StringInfo(detail).SubstringByTextElements(0,Math.Min(21,new System.Globalization.StringInfo(detail).LengthInTextElements))+"…";
         Get<TextBlock>("status").MaxWidth=147;
         Get<TextBlock>("status").TextTrimming=TextTrimming.CharacterEllipsis;
-        Notice("\uE7E7",app,detail,Brushes.LightSkyBlue,true);
+        Notice("\uE7E7",app,detail,Brushes.LightSkyBlue,true,icon);
     }
     void StopInbox(string status) {
         generation++;
@@ -101,7 +144,9 @@ partial class Isla {
                 var binding=latest.Notification.Visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                 if(binding!=null) foreach(var line in binding.GetTextElements()) {title=line.Text;break;}
             }
-            AppBanner(String.IsNullOrWhiteSpace(source)?"Windows":source,title,count,titleItem.IsChecked);
+            var icon=multiple?null:await AppIcon(latest.AppInfo);
+            if(request!=generation || !window.IsVisible) return;
+            AppBanner(String.IsNullOrWhiteSpace(source)?"Windows":source,title,count,titleItem.IsChecked,icon);
         } catch(Exception ex) {if(request==generation) Unavailable(ex);}
         finally {checking=false;}
     }
@@ -121,7 +166,7 @@ partial class Isla {
             Registry.SetValue(settings,"NotificationTitle",titleItem.IsChecked?1:0);
         };
         var preview=new MenuItem{Header="Probar con un ejemplo"};
-        preview.Click+=delegate {AppBanner("Mensajes","Reunión de equipo",1,titleItem.IsChecked);};
+        preview.Click+=async delegate {await PreviewApp();};
         group.Items.Add(notificationStatus);group.Items.Add(enabledItem);group.Items.Add(titleItem);group.Items.Add(preview);
         menu.Items.Add(group);
         inbox.Tick+=delegate {CheckInbox();};

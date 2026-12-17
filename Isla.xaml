@@ -22,6 +22,7 @@
 </Grid>
 <Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">
 <DockPanel VerticalAlignment="Center">
+<Image Name="appIcon" Visibility="Collapsed" Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
 <TextBlock Name="symbol" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Margin="0,0,9,0"/>
 <TextBlock Name="status" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="9,0,0,0" FontSize="12"/>
 <TextBlock Name="device" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

@@ -29,9 +29,13 @@ partial class Isla {
         Get<Grid>("header").Visibility=Visibility.Visible;
         ResizeIsland();
     }
-    void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false) {
+    void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null) {
         if((!fromApp && !alerts) || !window.IsVisible) return;
         showingApp=fromApp;
+        var logo=Get<Image>("appIcon");
+        logo.Source=icon;
+        logo.Visibility=icon==null?Visibility.Collapsed:Visibility.Visible;
+        Get<TextBlock>("symbol").Visibility=icon==null?Visibility.Visible:Visibility.Collapsed;
         Get<TextBlock>("symbol").Text=glyph;
         Get<TextBlock>("symbol").Foreground=Get<TextBlock>("status").Foreground=color;
         Get<TextBlock>("device").Text=title;
