@@ -50,6 +50,7 @@ partial class Isla {
         }
     }
     void ReceiveWeb(string message) {
+        if(Quiet) return;
         var fields=message.Split('|');
         if(fields.Length!=3 || !Regex.IsMatch(fields[0],@"\A[a-z0-9.-]{1,253}\z") || !Regex.IsMatch(fields[1],@"\A[0-9]{1,6}\z")) return;
         ImageSource image=null;

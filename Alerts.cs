@@ -18,8 +18,8 @@ partial class Isla {
     void ResizeIsland() {
         var ease=new CubicEase {EasingMode=EasingMode.EaseOut};
         var duration=TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?260:0);
-        double width=expanded?352:dismiss.IsEnabled?312:184;
-        double height=expanded?(hasTrack?352:265):42;
+        double width=expanded?352:reading?126:dismiss.IsEnabled?312:184;
+        double height=expanded?(hasTrack?352:265):reading?34:42;
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(width,duration){EasingFunction=ease});
         pill.BeginAnimation(FrameworkElement.HeightProperty,new DoubleAnimation(height,duration){EasingFunction=ease});
     }
@@ -30,7 +30,7 @@ partial class Isla {
         ResizeIsland();
     }
     void Notice(string glyph,string title,string detail,Brush color,bool fromApp=false,ImageSource icon=null) {
-        if((!fromApp && !alerts) || !window.IsVisible) return;
+        if(Quiet || (!fromApp && !alerts) || !window.IsVisible) return;
         showingApp=fromApp;
         var logo=Get<Image>("appIcon");
         logo.Source=icon;

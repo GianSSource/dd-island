@@ -68,6 +68,7 @@ partial class Isla {
         AppBanner("Mensajes","Ejemplo",1,true);
     }
     void AppBanner(string app,string title,int count,bool details,ImageSource icon=null) {
+        if(Quiet) return;
         if(app!="Aplicaciones" && app!="Windows") {lastSource=app;icon=PersonalIcon(app,icon);}
         string detail=Summary(title,count,details);
         // Keep the source readable even when a title is long.
@@ -114,9 +115,9 @@ partial class Isla {
         AppBanner("Windows","Sin acceso",1,true);
     }
     async void CheckInbox() {
-        if(checking || !inbox.IsEnabled) return;
+        if(Quiet || checking || !inbox.IsEnabled) return;
         checking=true;
-        int request=generation;
+        int request=generation,revision=modeRevision;
         try {
             var listener=UserNotificationListener.Current;
             if(listener.GetAccessStatus()!=UserNotificationListenerAccessStatus.Allowed) {
@@ -124,6 +125,7 @@ partial class Isla {
             }
             var items=await Read(listener.GetNotificationsAsync(NotificationKinds.Toast));
             if(request!=generation) return;
+            if(revision!=modeRevision || Quiet) return;
             var now=new HashSet<string>();
             UserNotification latest=null;
             int count=0;
@@ -147,7 +149,7 @@ partial class Isla {
             }
             var icon=multiple?null:await ResolveIcon(source,latest.AppInfo);
             lastNativeName=source; lastNativeTime=DateTime.UtcNow;
-            if(request!=generation || !window.IsVisible) return;
+            if(request!=generation || revision!=modeRevision || Quiet || !window.IsVisible) return;
             AppBanner(String.IsNullOrWhiteSpace(source)?"Windows":source,title,count,titleItem.IsChecked,icon);
         } catch(Exception ex) {if(request==generation) Unavailable(ex);}
         finally {checking=false;}

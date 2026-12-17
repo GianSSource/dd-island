@@ -37,6 +37,7 @@ partial class Isla {
     void Expand(bool open) {
         bool changed=expanded!=open;
         expanded=open;
+        ModeLayout();
         ResizeIsland();
         if(changed) {
             panel.Visibility=Visibility.Visible;
@@ -52,16 +53,16 @@ partial class Isla {
             remaining = Math.Max(0,(end-DateTime.UtcNow).TotalSeconds);
             if (remaining==0) {
                 running=false;
-                System.Media.SystemSounds.Exclamation.Play();
-                if (window.IsVisible) Expand(true);
-                if (tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
+                if(!Quiet) System.Media.SystemSounds.Exclamation.Play();
+                if (!Quiet && window.IsVisible) Expand(true);
+                if (!Quiet && tray!=null) tray.ShowBalloonTip(5000,"Isla","Terminaste los 25 minutos. Tómate un descanso.",Forms.ToolTipIcon.Info);
             }
         }
         int seconds=(int)Math.Ceiling(remaining);
         string timer=String.Format("{0:00}:{1:00}",seconds/60,seconds%60);
         Get<TextBlock>("time").Text=timer;
         Get<Button>("start").Content=running?"Pausar":remaining==0?"Otra vez":remaining<duration?"Continuar":"Iniciar";
-        Get<TextBlock>("clock").Text=(!expanded && remaining<duration)?timer:DateTime.Now.ToString("HH:mm");
+        Get<TextBlock>("clock").Text=(!reading && !expanded && remaining<duration)?timer:DateTime.Now.ToString("HH:mm");
         Get<System.Windows.Shapes.Ellipse>("dot").Fill=running?System.Windows.Media.Brushes.Plum:System.Windows.Media.Brushes.MediumSpringGreen;
         var p=Forms.SystemInformation.PowerStatus;
         bool battery=(p.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery)==0 && p.BatteryLifePercent>=0 && p.BatteryLifePercent<=1;
@@ -110,6 +111,7 @@ partial class Isla {
                     TestNotifications();
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
+                    TestModes();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
                     await PreviewApp();
@@ -166,6 +168,7 @@ partial class Isla {
             return app.Run();
         }
         var menu=new ContextMenu();
+        SetupModes(menu);
         Configure(menu);
         AlertMenu(menu);
         NotificationMenu(menu);
@@ -184,7 +187,7 @@ partial class Isla {
             tray.MouseClick+=delegate(object sender,Forms.MouseEventArgs e){if(e.Button==Forms.MouseButtons.Left) Show();};
             tray.Visible=true;
             tick.Interval=TimeSpan.FromMilliseconds(500);
-            tick.Tick+=delegate {Update(); if (++poll % 4 == 0) RefreshMedia();};
+            tick.Tick+=delegate {CheckQuietTime(); Update(); if (++poll % 4 == 0 && (!reading || expanded)) RefreshMedia();};
             tick.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
             Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));

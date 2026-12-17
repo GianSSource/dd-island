@@ -13,11 +13,16 @@
 <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="3" Opacity=".32"/></Border.Effect>
 <Grid ClipToBounds="True">
 <Grid Name="header" VerticalAlignment="Top" Height="40" Margin="16,0">
-<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+<StackPanel Name="clockGroup" Orientation="Horizontal" VerticalAlignment="Center">
+<TextBlock Name="modeMark" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Visibility="Collapsed"/>
 <Ellipse Name="dot" Width="8" Height="8" Fill="#6DF2BA"/>
 <TextBlock Name="clock" FontSize="15" FontWeight="SemiBold" Margin="9,0,0,0"/>
 </StackPanel>
 <StackPanel Name="wave" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+<StackPanel Name="modeButtons" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+<Button Name="moon" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,6,0">&#xE708;</Button>
+<Button Name="book" Width="36" Height="29" FontFamily="Segoe MDL2 Assets" FontSize="15">&#xE736;</Button>
+</StackPanel>
 <TextBlock Name="power" Foreground="#82EFC6" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Right"/>
 </Grid>
 <Grid Name="notice" Visibility="Collapsed" VerticalAlignment="Top" Height="40" Margin="15,0" IsHitTestVisible="False">

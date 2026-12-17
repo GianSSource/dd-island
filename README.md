@@ -70,3 +70,11 @@ Para desvincular el puente registra la baja con `powershell -NoProfile -Executio
 
 Ejecuta `node test-web.cjs` para probar el contador y el aislamiento entre sitios con datos ficticios.
 Desde la versión 1.1, abre los detalles de la extensión y elige Opciones de extensiones → Probar conexión para enviar un contador ficticio. Si actualizas desde 1.0, vuelve a ejecutar web-bridge.ps1 y recarga la extensión. El puente admite el mensaje con objeto de Edge y conserva la compatibilidad con el formato anterior.
+
+## No molestar y modo lectura
+
+En la cabecera expandida, la luna activa o desactiva **No molestar**. También puedes elegir **Silenciar durante…** desde el menú de clic derecho durante 15, 30, 60 o 120 minutos. Se silencian los avisos propios de Isla, incluidos Bluetooth, alimentación, aplicaciones y el final del temporizador. Windows y las demás aplicaciones conservan sus propios ajustes de sonido y notificaciones.
+
+El libro activa **Modo lectura** y reduce la isla a un reloj cálido sin ondas ni expansión al pasar el cursor. Haz clic para abrirla y vuelve a pulsar el libro para salir. El menú de clic derecho también permite cambiar ambos modos.
+
+La lectura mantiene el silencio aunque venza el plazo de No molestar. Los dos modos se guardan de forma independiente. El temporizador sigue contando y los avisos omitidos no se reproducen al salir.

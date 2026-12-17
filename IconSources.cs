@@ -125,7 +125,8 @@ partial class Isla {
     string lastNativeName;
     bool scanning;
     async void ScanCounters() {
-        if(scanning || !window.IsVisible) return;
+        if(Quiet || scanning || !window.IsVisible) return;
+        int revision=modeRevision;
         scanning=true;
         try {
             var changes=await System.Threading.Tasks.Task.Run(delegate {
@@ -145,12 +146,12 @@ partial class Isla {
             });
             foreach(var change in changes) {
                 var icon=await ResolveIcon(change.Item1,null);
-                if(!counterTimer.IsEnabled) break;
+                if(!counterTimer.IsEnabled || Quiet || revision!=modeRevision) break;
                 if(lastNativeName==change.Item1 && (DateTime.UtcNow-lastNativeTime).TotalSeconds<6) continue;
                 AppBanner(change.Item1,"Sin leer: "+change.Item2,1,true,icon);
             }
         } catch(Exception ex) {Debug.WriteLine(ex);}
-        finally {scanning=false;if(!counterTimer.IsEnabled) counts.Clear();}
+        finally {scanning=false;if(revision!=modeRevision || !counterTimer.IsEnabled) counts.Clear();}
     }
     void ExtraMenu(MenuItem group) {
         var pick=new MenuItem();
