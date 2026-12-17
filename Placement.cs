@@ -12,7 +12,8 @@ partial class Isla {
     double freeX=0.5,freeY=0.3;
     bool moving,prepared;
     Point pointerOrigin;
-    double initialCenter,initialTop;
+    double initialCenter,initialTop,previousX,previousY;
+    int dragStartDock,dropDock;
     MenuItem miniOption;
     bool Side {get {return placement==1 || placement==2;}}
     double ScaleFactor {get {return window.Width/660.0;}}
@@ -63,6 +64,18 @@ partial class Isla {
     }
     void TestPlacement() {
         int saved=placement;
+        foreach(double scale in new[]{.85,1.0,1.15}) {
+            foreach(double width in new[]{192.0,228.0,606.0}) {
+                double half=width*scale/2;
+                if(DropLocation(half+5,half,1440,-100,3)!=1 ||
+                   DropLocation(1440-half-5,half,1440,100,3)!=2 ||
+                   DropLocation(half+25,half,1440,-100,3)!=3 ||
+                   DropLocation(half,half,1440,0,3)!=3 ||
+                   DropLocation(half+50,half,1440,50,1)!=3 ||
+                   DropLocation(1440-half-50,half,1440,-50,2)!=3)
+                    throw new Exception("Acoplamiento por arrastre");
+            }
+        }
         bool minis=miniOption.IsChecked;
         double x=freeX,y=freeY,timeBefore=remaining;
         var host=new Bounds{left=10,top=20,right=670,bottom=313};
@@ -103,12 +116,17 @@ partial class Isla {
         Get<Button>("miniTimer").Click+=delegate {hoverTimer.Stop();Widget(2);Expand(true);};
         Get<Button>("miniFiles").Click+=delegate {hoverTimer.Stop();Widget(1);Expand(true);};
         pill.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e) {
-            if(InControl(e.OriginalSource) || e.GetPosition(pill).Y>42 || dismiss.IsEnabled) return;
+            if(InControl(e.OriginalSource) || (!VerticalSide && e.GetPosition(pill).Y>42) || InlineVolume || dismiss.IsEnabled) return;
             hoverTimer.Stop();
             prepared=pill.CaptureMouse();
             pointerOrigin=window.PointToScreen(e.GetPosition(window));
-            initialCenter=window.Left+(Side?(placement==1?pill.ActualWidth/2:660-pill.ActualWidth/2)*ScaleFactor:window.Width/2);
-            initialTop=window.Top;
+            // A vertical strip becomes a wider horizontal island as soon as it detaches.
+            double half=(expanded?606:RestWidth)*ScaleFactor/2;
+            initialCenter=placement==1?window.Left+half:placement==2?window.Left+window.Width-half:window.Left+window.Width/2;
+            initialTop=VerticalSide?window.Top+(e.GetPosition(pill).Y-21)*ScaleFactor:window.Top;
+            previousX=freeX;previousY=freeY;
+            dragStartDock=placement;
+            dropDock=3;
         };
         pill.PreviewMouseMove+=delegate(object sender,MouseEventArgs e) {
             if(!prepared || e.LeftButton!=MouseButtonState.Pressed) return;
@@ -121,13 +139,23 @@ partial class Isla {
         };
         pill.LostMouseCapture+=delegate {if(prepared && !pill.IsMouseCaptured) EndMove();};
     }
+    // Compare the unclamped edges so moving back from a limit cancels the snap.
+    static int DropLocation(double center,double halfWidth,double width,double dx,int start) {
+        const double snap=12;
+        if(center-halfWidth<=snap && (start==1 || dx<=-6)) return 1;
+        if(center+halfWidth>=width-snap && (start==2 || dx>=6)) return 2;
+        return 3;
+    }
     void MoveToPointer(MouseEventArgs e) {
         var p=window.PointToScreen(e.GetPosition(window));
         var delta=PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice.Transform(p-pointerOrigin);
         if(!moving && delta.Length<6) return;
         moving=true;hoverTimer.Stop();
         Rect area=SystemParameters.WorkArea;
-        freeX=Clamp((initialCenter+delta.X-area.Left)/area.Width,0,1);
+        double center=initialCenter+delta.X-area.Left;
+        double halfWidth=(expanded?606:RestWidth)*ScaleFactor/2;
+        dropDock=DropLocation(center,halfWidth,area.Width,delta.X,dragStartDock);
+        freeX=Clamp(center/area.Width,0,1);
         freeY=Clamp((initialTop+delta.Y-area.Top)/area.Height,0,1);
         if(placement!=3) SetPlacement(3); else Position();
         e.Handled=true;
@@ -137,10 +165,15 @@ partial class Isla {
         if(pill.IsMouseCaptured) pill.ReleaseMouseCapture();
         if(!moving) return;
         moving=false;
-        Registry.SetValue(settings,"FreeX",(int)Math.Round(freeX*10000));
-        Registry.SetValue(settings,"FreeY",(int)Math.Round(freeY*10000));
-        ((MenuItem)choicesMenu["Dock"].Items[3]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-        revealUntil=DateTime.UtcNow.AddSeconds(1);
+        if(dropDock==3) {
+            Registry.SetValue(settings,"FreeX",(int)Math.Round(freeX*10000));
+            Registry.SetValue(settings,"FreeY",(int)Math.Round(freeY*10000));
+        } else {
+            freeX=previousX;freeY=previousY;
+            if(!FixedOpen && expanded) Expand(false);
+        }
+        ((MenuItem)choicesMenu["Dock"].Items[dropDock]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        hoverTimer.Stop();
     }
     void PlaceMini(Button button,bool show,double x) {
         Canvas.SetLeft(button,x);
