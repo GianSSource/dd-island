@@ -182,8 +182,10 @@ partial class Isla {
         var quit=new MenuItem{Header="Salir"};
         quit.Click+=delegate {window.Close();};
         menu.Items.Add(hide); menu.Items.Add(quit); pill.ContextMenu=menu;
+        using(var iconStream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.ico"))
+        using(var icon=new System.Drawing.Icon(iconStream,Forms.SystemInformation.SmallIconSize))
         using(tray=new Forms.NotifyIcon()) {
-            tray.Icon=System.Drawing.SystemIcons.Application;
+            tray.Icon=icon;
             tray.Text="Isla · Clic para mostrar";
             tray.ContextMenu=new Forms.ContextMenu();
             tray.ContextMenu.MenuItems.Add("Panel de Isla",delegate {OpenPanel(0);});
