@@ -67,18 +67,7 @@ partial class Isla {
             }
             popup.PlacementTarget=Get<Button>("minutes");popup.IsOpen=true;
         };
-        var note=Get<TextBox>("quickNote");
-        note.Text=Registry.GetValue(settings,"QuickNote","") as string;
-        var save=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(450)};
-        Action flush=delegate {
-            if(!save.IsEnabled) return;
-            save.Stop();
-            try {Registry.SetValue(settings,"QuickNote",note.Text);Get<TextBlock>("noteState").Text="Guardada en este PC";}
-            catch(Exception) {Get<TextBlock>("noteState").Text="No se pudo guardar";}
-        };
-        note.TextChanged+=delegate {save.Stop();save.Start();Get<TextBlock>("noteState").Text="Guardando…";};
-        save.Tick+=delegate {flush();};
-        window.Closing+=delegate {flush();};
+        SetupNotes();
         Get<TextBox>("city").Text=Registry.GetValue(settings,"City","") as string;
         Get<Button>("lookup").Click+=delegate {Weather();};
         Get<TextBox>("city").KeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Enter) Weather();};

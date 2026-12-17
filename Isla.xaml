@@ -130,7 +130,7 @@
 </UniformGrid>
 <Grid Name="notesView" Grid.Row="1" Visibility="Collapsed" Margin="2,7">
 <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition/></Grid.RowDefinitions>
-<TextBlock Name="noteState" Text="Nota local" Foreground="#ACAEB9"/>
+<DockPanel><Button Name="noteList" DockPanel.Dock="Right" Width="64" Height="23" Content="Todas" ToolTip="Notas y portapapeles"/><Button Name="addNote" DockPanel.Dock="Right" Width="29" Height="23" Margin="0,0,5,0" Content="+" ToolTip="Nueva nota"/><TextBlock Name="noteState" Text="Nota local" Foreground="#ACAEB9" VerticalAlignment="Center"/></DockPanel>
 <TextBox Grid.Row="1" Name="quickNote" AutomationProperties.Name="Nota rápida" AcceptsReturn="True" TextWrapping="Wrap" MaxLength="8000" Background="#19191E" BorderThickness="0" Padding="8" Foreground="White" CaretBrush="White" VerticalScrollBarVisibility="Auto"/>
 </Grid>
 <StackPanel Name="statsView" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center"/>

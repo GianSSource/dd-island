@@ -13,8 +13,8 @@ partial class Isla {
     MenuItem hoverOption,startupOption,alertOption,counterOption;
     Slider warmthControl;
     readonly Dictionary<string,MenuItem> choicesMenu=new Dictionary<string,MenuItem>();
-    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial"};
-    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión."};
+    readonly string[] pages={"General","Apariencia","Enfoque","Avisos","Historial","Productividad"};
+    readonly string[] hints={"Elige cuándo aparece la isla en el escritorio.","Los cambios se aplican al instante.","Controla las interrupciones y la luz de la pantalla.","Elige las fuentes que pueden mostrar avisos.","Actividad reciente de esta sesión.","Notas locales y textos copiados durante esta sesión."};
     T UI<T>(string name) where T:FrameworkElement {return (T)dashboard.FindName(name);}
     static SolidColorBrush Ink(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
     void CreatePanel() {
@@ -27,8 +27,8 @@ partial class Isla {
             dashboard.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
                 if(e.Key==System.Windows.Input.Key.Escape) dashboard.Close();
             };
-            dashboard.Closed+=delegate {dashboard=null; body=null;};
-            dashboard.Activated+=delegate {RenderSection();};
+            dashboard.Closed+=delegate {resultsBox=null;dashboard=null; body=null;};
+            dashboard.Activated+=delegate {if(section!=5) RenderSection();};
             for(int i=0;i<pages.Length;i++) {
                 int index=i;
                 var nav=new Button{Content=pages[i],HorizontalContentAlignment=HorizontalAlignment.Left,Height=40,Margin=new Thickness(0,2,0,2)};
@@ -83,6 +83,7 @@ partial class Isla {
     }
     void RenderSection() {
         if(dashboard==null) return;
+        resultsBox=null;
         body.Children.Clear();
         UI<ScrollViewer>("scroll").ScrollToTop();
         UI<TextBlock>("pageTitle").Text=pages[section];
@@ -129,6 +130,7 @@ partial class Isla {
                 Switch("Contadores de mensajería",counterOption);
                 Switch("Extensión web",webToggle);break;
             case 4: RenderHistory();break;
+            case 5: RenderProductivity();break;
         }
     }
     void TestPanel() {
@@ -169,6 +171,9 @@ partial class Isla {
     void SetupPanel(ContextMenu menu) {
         var open=new MenuItem{Header="Panel de Isla"};
         open.Click+=delegate {OpenPanel(0);};
+        var tools=new MenuItem{Header="Productividad"};
+        tools.Click+=delegate {OpenPanel(5);};
+        menu.Items.Insert(0,tools);
         var recent=new MenuItem{Header="Historial"};
         recent.Click+=delegate {OpenPanel(4);};
         menu.Items.Insert(0,new Separator());menu.Items.Insert(0,recent);menu.Items.Insert(0,open);

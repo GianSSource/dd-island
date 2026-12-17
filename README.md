@@ -1,4 +1,10 @@
-# Isla 1.8
+# Isla 1.9
+
+Abre **Panel → Productividad** para buscar, copiar, marcar favoritos y administrar hasta 30 notas locales. En el widget Notas, pulsa **+** para crear una nota o **Todas** para volver al panel. Se guardan sin cifrar en el perfil de Windows.
+
+El historial de copias se activa expresamente en cada sesión. Conserva en memoria hasta 30 textos de 8000 caracteres como máximo. Se omiten los formatos de exclusión reconocidos, pero puede incluir información sensible. Desactivar el historial o salir de Isla borra todas las copias de la lista, incluidos sus favoritos. El portapapeles de Windows se mantiene intacto.
+
+## Pantallas
 
 En **Panel → Apariencia → Monitor**, elige una pantalla o arrastra la isla hasta que el cursor cruce al otro monitor. Se conserva una sola isla. Cada pantalla recuerda su anclaje, alineación, posición libre y tamaño. Si la pantalla elegida se desconecta, Isla usa la principal hasta que se reconecte o elijas otra posición. Los perfiles dependen del identificador de pantalla asignado por Windows.
 
@@ -6,7 +12,7 @@ El volumen sigue siendo el del sistema. Mayús + rueda controla el brillo del mo
 
 ## Widgets
 
-Arrastra los iconos de las siete pestañas para ordenar los widgets. En Fecha, escribe un evento por día y pulsa Intro. Los días con evento llevan un punto. Notas guarda automáticamente una nota local. Los eventos y la nota se almacenan sin cifrar en el perfil de Windows.
+Arrastra los iconos de las siete pestañas para ordenar los widgets. En Fecha, escribe un evento por día y pulsa Intro. Los días con evento llevan un punto. Notas guarda automáticamente la nota seleccionada. Los eventos y la nota se almacenan sin cifrar en el perfil de Windows.
 
 En Enfoque, pausa el temporizador y pulsa la duración para iniciar una sesión nueva de 5 a 90 minutos. Rendimiento consulta CPU, RAM y el motor de GPU con mayor uso mientras la vista está abierta. Clima envía la ciudad a [Open-Meteo](https://open-meteo.com/) al buscar y muestra la primera coincidencia.
 

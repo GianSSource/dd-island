@@ -119,7 +119,7 @@ partial class Isla {
                     TestPanel();
                     TestWidgets();
                     TestPremium();
-                    TestHub();
+                    TestHub();TestProductivity();
                     if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
@@ -203,6 +203,7 @@ partial class Isla {
             tray.Text="Isla · Clic para mostrar";
             tray.ContextMenu=new Forms.ContextMenu();
             tray.ContextMenu.MenuItems.Add("Panel de Isla",delegate {OpenPanel(0);});
+            tray.ContextMenu.MenuItems.Add("Productividad",delegate {OpenPanel(5);});
             tray.ContextMenu.MenuItems.Add("Historial",delegate {OpenPanel(4);});
             tray.ContextMenu.MenuItems.Add("Mostrar",delegate {Show();});
             tray.ContextMenu.MenuItems.Add("Salir",delegate {window.Close();});
