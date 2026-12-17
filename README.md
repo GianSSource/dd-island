@@ -130,3 +130,7 @@ Activa **Miniislas de actividad** para ver el tiempo restante o la cantidad de a
 ## Actualizar sin dejar iconos en la bandeja
 
 Usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\update.ps1` desde el proyecto. El script compila primero, solicita el cierre normal de la copia de esta carpeta y espera hasta diez segundos. Si la copia sigue abierta, cancela la actualización. Si estaba en ejecución, la vuelve a iniciar. Para versiones anteriores sin señal de cierre, selecciona Salir en la bandeja antes de actualizar.
+
+## Volumen y brillo
+
+Sobre la isla compacta o la cabecera abierta, gira la rueda para cambiar el volumen. Mantén Mayús mientras giras para ajustar el brillo del monitor principal en pasos de 3 puntos. También puedes arrastrar la barra mientras muestra el sol. El brillo requiere un monitor compatible con DDC/CI. La opción **Volumen y brillo** de Apariencia controla la visibilidad del indicador.

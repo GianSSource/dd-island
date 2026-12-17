@@ -106,7 +106,7 @@ partial class Isla {
                 ThemeCards();
                 Switch("Borde luminoso",glowItem);
                 Switch("Color de la portada",albumItem);
-                Options("Ubicación","Dock");Options("Diseño","Shape");if(placement==0) Options("Posición","Position");Switch("Miniislas de actividad",miniOption,"Accesos al temporizador y a los archivos de la bandeja.");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen lateral",hudOption);break;
+                Options("Ubicación","Dock");Options("Diseño","Shape");if(placement==0) Options("Posición","Position");Switch("Miniislas de actividad",miniOption,"Accesos al temporizador y a los archivos de la bandeja.");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen y brillo",hudOption,"Rueda para volumen · Mayús + rueda para brillo (DDC/CI).");break;
             case 2:
                 Switch((string)quietOption.Header,quietOption);
                 Switch("Modo lectura",readingOption);

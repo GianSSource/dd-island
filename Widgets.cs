@@ -92,12 +92,17 @@ partial class Isla {
         Widget(2);
         if(Get<StackPanel>("timerView").Visibility!=Visibility.Visible) throw new Exception("Enfoque");
         Widget(0);
+        if(MonitorLight.Target(29,3,null)!=32 || MonitorLight.Target(99,3,null)!=100 ||
+            MonitorLight.Target(1,-3,null)!=0 || MonitorLight.Target(29,0,66)!=66)
+            throw new Exception("Límites del brillo");
         int originalPlacement=placement;
         bool wasOpen=expanded;
         Expand(false);
         for(int side=1;side<=2;side++) {
             SetPlacement(side);
             ShowInlineVolume();
+            DrawLevel(29,true);
+            if(!LightVisible || Get<TextBlock>("sideSound").Text!="\uE706") throw new Exception("Indicador de brillo");
             DrawLevel(65);
             if(!InlineVolume || Get<StackPanel>("sideTools").IsVisible || Get<Border>("sideFill").Height!=97.5 ||
                 LevelAt(-1,150)!=100 || LevelAt(75,150)!=50 || LevelAt(151,150)!=0) throw new Exception("Volumen integrado");
@@ -132,10 +137,8 @@ partial class Isla {
             DrawShelf();
         };
         window.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e) {
-            if(!expanded && !reading && !concealed && pill.IsMouseOver && audio.Level>=0) {
-                audio.Level=Math.Max(0,Math.Min(100,audio.Level+Math.Sign(e.Delta)*2));
-                e.Handled=true;
-            }
+            if(!reading && !concealed && pill.IsMouseOver && (!expanded || Get<Grid>("header").IsMouseOver))
+                LevelWheel(sender,e);
         };
         SetupVolumeHud();
     }
