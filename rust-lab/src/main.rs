@@ -1,8 +1,11 @@
 #![windows_subsystem = "windows"]
+mod alerts;
 mod dashboard;
 mod gpu;
 mod media;
 mod menu;
+mod tray;
+mod vector;
 use media::Action;
 mod placement;
 mod settings;
@@ -230,7 +233,12 @@ impl Drop for Surface {
         }
     }
 }
+mod scaling;
 struct App {
+    tray: Option<tray::Tray>,
+    alerts: alerts::Alerts,
+    vector: Option<vector::Wave>,
+    resized: Option<Surface>,
     settings: settings::Settings,
     surface: Option<Surface>,
     menu: menu::AudioMenu,
@@ -253,6 +261,10 @@ struct App {
 impl App {
     fn new() -> Self {
         Self {
+            tray: None,
+            alerts: alerts::Alerts::new(),
+            resized: None,
+            vector: unsafe { vector::Wave::create().ok() },
             settings: settings::Settings::new(),
             surface: None,
             menu: Default::default(),
@@ -285,7 +297,7 @@ impl App {
     }
     fn tick(&mut self) {
         let now = Instant::now();
-        let delta = now.duration_since(self.last).as_secs_f32() / 0.23;
+        let delta = now.duration_since(self.last).as_secs_f32() / 0.26;
         self.last = now;
         self.anim = (self.anim + if self.open { delta } else { -delta }).clamp(0., 1.);
         let t = self.feed.current();
@@ -299,14 +311,17 @@ impl App {
             self.drag = None;
             self.paused_until = None;
         }
-        if self.track.playing && !self.placement.hidden {
+        if self.track.playing
+            && !self.placement.hidden
+            && (!self.settings.options.reading || self.open)
+        {
             let peak = self.sound.as_ref().map_or(0., |s| s.peak().sqrt());
             self.waves.rotate_left(1);
             self.waves[49] = 0.34 * self.waves[48] + 0.66 * peak;
         }
     }
     unsafe fn paint(&mut self, hwnd: HWND) {
-        let a = self.anim * self.anim * (3. - 2. * self.anim);
+        let a = (self.anim.powi(3) * (10. + self.anim * (-15. + 6. * self.anim))).clamp(0., 1.);
         if self.placement.hidden {
             return;
         }
@@ -316,6 +331,8 @@ impl App {
         } else {
             (WIDTH, HEIGHT)
         };
+        let prefs = self.settings.options;
+        let cw = if prefs.reading && !side { 148 } else { cw };
         let width = cw + ((FULL - cw) as f32 * a) as i32;
         let height = ch + ((TALL - ch) as f32 * a) as i32;
         let screen = GetDC(null_mut());
@@ -342,9 +359,28 @@ impl App {
         let stats = SAMPLE.get();
         let t = &self.track;
         let play = if t.playing { 0xe769 } else { 0xe768 };
-        let accent = if t.accent == 0 { PALE } else { t.accent };
+        let accent = if prefs.tint == 0 && t.accent != 0 {
+            t.accent
+        } else {
+            settings::COLORS[prefs.tint]
+        };
+        let notice = self
+            .alerts
+            .notice
+            .as_ref()
+            .filter(|_| !prefs.silent() && (a == 1. || a == 0.));
         let has_media = !t.title.is_empty();
-        if a < 0.5 && side {
+        if a == 0. && notice.is_some() && !side {
+            if let Some(n) = notice {
+                n.draw(dc, false);
+            }
+        } else if a < 0.5 && prefs.reading && !side {
+            icon(dc, width / 2 - 51, height / 2, 19, 0xe82d);
+            label(dc, width / 2 + 9, height / 2 - 15, 22, 0xffdfb7, &time);
+        } else if a < 0.5 && prefs.reading && side {
+            icon(dc, width / 2, height / 2 - 23, 20, 0xe82d);
+            label(dc, width / 2, height / 2 + 4, 13, 0xffdfb7, &time);
+        } else if a < 0.5 && side {
             SetViewportOrgEx(dc, 0, (height - TALL) / 2, null_mut());
             let mid = width / 2;
             if t.cover.is_none() {
@@ -380,6 +416,12 @@ impl App {
             SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
             label(dc, 46, 10, 14, 0xececec, &time);
             icon(dc, 295, 19, 13, 0xe70e);
+            if let Some(n) = notice {
+                n.draw(dc, true);
+            }
+            if prefs.silent() {
+                icon(dc, 463, 19, 14, if prefs.reading { 0xe82d } else { 0xe708 });
+            }
             icon(
                 dc,
                 508,
@@ -429,23 +471,30 @@ impl App {
             };
             label(dc, 37, 136, 11, 0xd8d1d1, &stamp(pos));
             label(dc, 287, 136, 11, 0xd8d1d1, &end);
-            for (i, v) in self.waves.iter().enumerate() {
-                let h = 2 + (v * 10.) as i32;
-                bar(
-                    dc,
-                    62 + i as i32 * 4,
-                    143 - h,
-                    3,
-                    h * 2,
-                    if (i as f64 + 0.5) / 50. <= f {
-                        accent
-                    } else {
-                        0x5e5656
-                    },
-                );
-            }
-            if t.seekable {
-                bar(dc, 61 + (200. * f) as i32, 131, 3, 24, 0xffffff);
+            let vector_ok = a == 1.
+                && self
+                    .vector
+                    .as_ref()
+                    .is_some_and(|wave| wave.draw(dc, &self.waves, f, accent, t.seekable).is_ok());
+            if !vector_ok {
+                for (i, v) in self.waves.iter().enumerate() {
+                    let h = 2 + (v * 10.) as i32;
+                    bar(
+                        dc,
+                        62 + i as i32 * 4,
+                        143 - h,
+                        3,
+                        h * 2,
+                        if (i as f64 + 0.5) / 50. <= f {
+                            accent
+                        } else {
+                            0x5e5656
+                        },
+                    );
+                }
+                if t.seekable {
+                    bar(dc, 61 + (200. * f) as i32, 131, 3, 24, 0xffffff);
+                }
             }
             let muted = self.sound.as_ref().is_some_and(|s| s.muted());
             for (x, i) in [
@@ -458,7 +507,7 @@ impl App {
                 icon(dc, x, 188, if x == 162 { 27 } else { 18 }, i);
             }
             if self.settings.visible {
-                self.settings.draw(dc, &self.placement);
+                self.settings.draw(dc, &self.placement, self.alerts.status);
             } else if self.menu.visible {
                 self.menu.draw(dc);
             } else {
@@ -511,7 +560,7 @@ impl App {
                 }
             }
         }
-        if a < 0.5 && (side || has_media) {
+        if a < 0.5 && !prefs.reading && (side || (has_media && notice.is_none())) {
             if let Some(art) = &t.cover {
                 let (left, top) = if side {
                     (width / 2 - 18, 15 + (height - TALL) / 2)
@@ -528,6 +577,13 @@ impl App {
                         }
                     }
                 }
+            }
+        }
+        if let Some(n) = notice {
+            if !side || a == 1. {
+                n.composite(pixels, width, a == 1.);
+            } else {
+                n.side(pixels, width, height);
             }
         }
         for pixel in pixels.iter_mut() {
@@ -597,6 +653,15 @@ impl App {
             ReleaseDC(null_mut(), screen);
             return;
         }
+        let (width, height, dc) = scaling::resize(
+            &mut self.resized,
+            screen,
+            dc,
+            pixels,
+            width,
+            height,
+            prefs.scale(),
+        );
         let dest = self.placement.origin(width, height);
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
@@ -646,8 +711,19 @@ unsafe fn key(k: u8) {
     keybd_event(k, 0, KEYEVENTF_KEYUP, 0);
 }
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if msg >= 0xc000 {
+        STATE.with(|cell| {
+            if let Ok(slot) = cell.try_borrow() {
+                if let Some(tray) = slot.as_ref().and_then(|a| a.tray.as_ref()) {
+                    if tray.recreated == msg {
+                        tray.add();
+                    }
+                }
+            }
+        });
+    }
     match msg {
-        WM_RBUTTONUP | REVEAL => {}
+        WM_RBUTTONUP | REVEAL | tray::CALLBACK => {}
         WM_TIMER if w == 2 => {
             DestroyWindow(hwnd);
             return 0;
@@ -665,9 +741,36 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             return;
         };
         let Some(app) = state.as_mut() else { return };
-        let x = l as i16 as i32;
-        let y = (l >> 16) as i16 as i32;
+        let scale = app.settings.options.scale();
+        let x = (l as i16 as f32 / scale).round() as i32;
+        let y = ((l >> 16) as i16 as f32 / scale).round() as i32;
         match msg {
+            tray::CALLBACK => {
+                let opts = &mut app.settings.options;
+                let cmd = match l as u32 {
+                    WM_LBUTTONUP => 1,
+                    WM_RBUTTONUP => tray::menu(hwnd, opts.quiet, opts.reading),
+                    _ => return,
+                };
+                match cmd {
+                    1 => {
+                        PostMessageW(hwnd, REVEAL, 0, 0);
+                    }
+                    2 | 3 => {
+                        if cmd == 2 {
+                            opts.quiet = !opts.quiet;
+                        } else {
+                            opts.reading = !opts.reading;
+                        }
+                        opts.save();
+                        app.alerts.apply(opts.notifications, opts.silent(), false);
+                    }
+                    4 => {
+                        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+                    }
+                    _ => return,
+                }
+            }
             REVEAL => {
                 app.placement.grace = Instant::now() + Duration::from_secs(4);
                 app.placement.hidden = false;
@@ -679,13 +782,14 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             WM_RBUTTONUP => app.show_settings(hwnd),
             WM_TIMER if w == 4 => {
+                let refresh = app.alerts.poll(!app.placement.hidden);
                 let busy = app.settings.visible
                     || app.menu.visible
                     || app.flyout
                     || app.drag.is_some()
                     || app.volume_drag
                     || (app.anim > 0. && app.anim < 1.);
-                if !app.placement.visibility(hwnd, busy) {
+                if !app.placement.visibility(hwnd, busy) && !refresh {
                     return;
                 }
                 if app.placement.hidden {
@@ -712,7 +816,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
                 if !app.open && app.anim == 0. {
                     app.tick();
-                    if app.track.playing {
+                    if app.track.playing && !app.settings.options.reading {
                         SetTimer(hwnd, 3, 115, None);
                     }
                 }
@@ -738,7 +842,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     return;
                 }
                 if app.anim == 0. && !app.open {
-                    if app.track.playing {
+                    if app.track.playing && !app.settings.options.reading {
                         SetTimer(hwnd, 3, 115, None);
                     } else {
                         KillTimer(hwnd, 3);
@@ -759,6 +863,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     let mut p = zeroed();
                     GetCursorPos(&mut p);
                     ScreenToClient(hwnd, &mut p);
+                    p.x = (p.x as f32 / scale) as i32;
+                    p.y = (p.y as f32 / scale) as i32;
                     if !(17..=76).contains(&p.x) || !(26..=214).contains(&p.y) {
                         app.flyout = false;
                     }
@@ -771,7 +877,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     app.placement.pinned = !app.placement.pinned;
                     app.placement.save();
                 } else if app.anim == 0. || (app.anim == 1. && y < 31) {
-                    if app.anim == 0. {
+                    if app.anim == 0.
+                        && !app.settings.options.reading
+                        && app.alerts.notice.is_none()
+                    {
                         let target = if app.placement.dock.side() {
                             match y - (SIDE_H - TALL) / 2 {
                                 57..=94 => 223,
@@ -861,7 +970,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             WM_LBUTTONUP => {
                 if app.placement.drag.is_some() {
-                    if app.placement.finish(app.open) && !(app.open && app.placement.pinned) {
+                    if app
+                        .placement
+                        .finish(app.open, scale, app.settings.options.reading)
+                        && !(app.open && app.placement.pinned)
+                    {
                         app.flip();
                         SetTimer(hwnd, 3, 16, None);
                     }
@@ -949,6 +1062,11 @@ fn main() {
             std::process::exit(3)
         }
         let mut app = App::new();
+        if !benchmark || std::env::args().any(|arg| arg == "--test-tray") {
+            app.tray = Some(tray::Tray::new(hwnd));
+            let opts = app.settings.options;
+            app.alerts.apply(opts.notifications, opts.silent(), false);
+        }
         sample();
         if app.placement.pinned || std::env::args().any(|s| s == "--expanded") {
             app.open = true;
@@ -970,6 +1088,9 @@ fn main() {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        STATE.with(|cell| {
+            cell.borrow_mut().take();
+        });
         if msg.wParam != 0 {
             std::process::exit(msg.wParam as i32)
         }
@@ -1034,6 +1155,35 @@ mod tests {
             app.menu.demo();
         }
         match std::env::var("ISLA_VIEW").unwrap_or_default().as_str() {
+            "example" => {
+                app.open = false;
+                app.anim = 0.;
+                app.alerts.notice = alerts::example();
+                assert!(app
+                    .alerts
+                    .notice
+                    .as_ref()
+                    .is_some_and(|n| n.pixels.is_some()));
+            }
+            "style" => {
+                app.settings.visible = true;
+                app.settings.more = true;
+                app.settings.options.quiet = true;
+            }
+            "reading" => {
+                app.settings.options.reading = true;
+                app.anim = 0.;
+                app.open = false;
+            }
+            "notice" => {
+                app.anim = 0.;
+                app.open = false;
+                app.alerts.notice = Some(alerts::Notice {
+                    name: "Mensajes".into(),
+                    pixels: None,
+                    expires: Instant::now() + Duration::from_secs(4),
+                });
+            }
             "compact" => {
                 app.open = false;
                 app.anim = 0.;

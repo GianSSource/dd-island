@@ -71,7 +71,83 @@ fn set_startup(on: bool) -> bool {
         status == 0
     }
 }
+pub const COLORS: [u32; 5] = [PALE, 0xffcb71, 0xffaeba, 0x94afff, 0xac89ff];
+#[derive(Clone, Copy)]
+pub struct Options {
+    pub quiet: bool,
+    pub reading: bool,
+    pub notifications: bool,
+    pub tint: usize,
+    pub size: usize,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            quiet: false,
+            reading: false,
+            notifications: false,
+            tint: 0,
+            size: 1,
+        }
+    }
+}
+impl Options {
+    pub fn scale(&self) -> f32 {
+        [0.85, 1., 1.15][self.size]
+    }
+    pub fn silent(&self) -> bool {
+        self.quiet || self.reading
+    }
+    fn file() -> Option<std::path::PathBuf> {
+        if cfg!(test) || std::env::args().any(|s| s == "--bench") {
+            return None;
+        }
+        std::env::var_os("LOCALAPPDATA")
+            .map(|dir| std::path::PathBuf::from(dir).join("DDIslandLab/options.txt"))
+    }
+    fn load() -> Self {
+        let Some(data) = Self::file().and_then(|file| std::fs::read_to_string(file).ok()) else {
+            return Self::default();
+        };
+        let mut parts = data.trim().split(',');
+        Self {
+            quiet: parts.next() == Some("1"),
+            reading: parts.next() == Some("1"),
+            notifications: parts.next() == Some("1"),
+            tint: parts
+                .next()
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(0)
+                .min(4),
+            size: parts
+                .next()
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(1)
+                .min(2),
+        }
+    }
+    pub fn save(&self) {
+        if let Some(file) = Self::file() {
+            if let Some(dir) = file.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(
+                file,
+                format!(
+                    "{},{},{},{},{}",
+                    self.quiet as u8,
+                    self.reading as u8,
+                    self.notifications as u8,
+                    self.tint,
+                    self.size
+                ),
+            );
+        }
+    }
+}
 pub struct Settings {
+    pub more: bool,
+    pub options: Options,
     pub visible: bool,
     startup: bool,
     error: bool,
@@ -79,14 +155,86 @@ pub struct Settings {
 impl Settings {
     pub fn new() -> Self {
         Self {
+            more: false,
+            options: Options::load(),
             visible: false,
             startup: !cfg!(test) && registered(),
             error: false,
         }
     }
-    pub unsafe fn draw(&self, dc: HDC, p: &placement::Placement) {
-        text(dc, 346, 37, 163, 15, 0xffffff, "Ajustes de Isla");
+    pub unsafe fn draw(&self, dc: HDC, p: &placement::Placement, status: &str) {
+        for (x, name, active) in [
+            (345, "General", !self.more),
+            (424, "Enfoque y estilo", self.more),
+        ] {
+            text(
+                dc,
+                x,
+                37,
+                if x == 345 { 72 } else { 111 },
+                13,
+                if active { PALE } else { 0xb6aead },
+                name,
+            );
+            if active {
+                bar(dc, x, 55, if x == 345 { 49 } else { 96 }, 2, PALE);
+            }
+        }
         icon(dc, 551, 48, 13, 0xe711);
+        if self.more {
+            let pref = self.options;
+            for (i, (name, on)) in [
+                ("No molestar", pref.quiet),
+                ("Modo lectura", pref.reading),
+                ("Avisos de Windows", pref.notifications),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let y = 65 + i as i32 * 26;
+                text(dc, 347, y, 177, 13, 0xf5efef, name);
+                rounded(dc, 527, y, 34, 18, 18, if on { 0xcba150 } else { 0x44403f });
+                rounded(dc, if on { 545 } else { 529 }, y + 2, 14, 14, 14, 0xffffff);
+            }
+            text(
+                dc,
+                347,
+                139,
+                215,
+                11,
+                0xbeb4b4,
+                if !status.is_empty() {
+                    status
+                } else if pref.silent() {
+                    "Avisos de Isla en pausa"
+                } else {
+                    "Solo nombre e icono"
+                },
+            );
+            text(dc, 347, 161, 68, 12, 0xece7e7, "Color");
+            for (i, c) in COLORS.iter().enumerate() {
+                let x = 419 + i as i32 * 29;
+                if i == pref.tint {
+                    rounded(dc, x - 3, 157, 23, 23, 23, 0xffffff);
+                    rounded(dc, x - 1, 159, 19, 19, 19, 0x151010);
+                }
+                rounded(dc, x, 160, 17, 17, 17, *c);
+            }
+            for (i, title) in ["85 %", "100 %", "115 %"].into_iter().enumerate() {
+                let x = 345 + i as i32 * 74;
+                rounded(
+                    dc,
+                    x,
+                    186,
+                    69,
+                    23,
+                    10,
+                    if pref.size == i { 0x433b24 } else { 0x242020 },
+                );
+                label(dc, x + 34, 189, 12, 0xffffff, title);
+            }
+            return;
+        }
         for (i, title) in ["Libre", "Arriba", "Izq.", "Der."].iter().enumerate() {
             let x = 345 + i as i32 * 56;
             let active = p.dock == placement::POSITIONS[i];
@@ -145,7 +293,7 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.4"
+                "Rust Lab  0.5"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");
@@ -174,7 +322,25 @@ impl App {
             return;
         }
         match y {
-            31..=59 => self.settings.visible = false,
+            31..=59 if x >= 534 => self.settings.visible = false,
+            31..=59 => self.settings.more = x >= 414,
+            _ if self.settings.more => {
+                let opts = &mut self.settings.options;
+                match y {
+                    61..=86 => opts.quiet = !opts.quiet,
+                    87..=112 => opts.reading = !opts.reading,
+                    113..=137 => opts.notifications = !opts.notifications,
+                    156..=181 if (414..559).contains(&x) => opts.tint = ((x - 414) / 29) as usize,
+                    185..=212 if (345..567).contains(&x) => opts.size = ((x - 345) / 74) as usize,
+                    _ => return,
+                }
+                if y <= 137 {
+                    self.alerts
+                        .apply(opts.notifications, opts.silent(), y >= 113);
+                }
+                opts.save();
+                return;
+            }
             62..=89 if (345..569).contains(&x) => self
                 .placement
                 .set(placement::POSITIONS[((x - 345) / 56) as usize]),

@@ -1,6 +1,17 @@
-# Isla Lab 0.4 · Reproductor experimental para Windows x64
+# Isla Lab 0.5 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura de la versión 0.4 muestra los ajustes de la primera instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Si tienes abierta la versión 0.4, ciérrala antes de probar la 0.5. Comparten el identificador de instancia.
+
+## Enfoque y estilo
+
+El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derecho permite activar No molestar o Lectura y salir. La pestaña **Enfoque y estilo** incluye los interruptores, la selección de color para la onda y tres tamaños (85 %, 100 % y 115 %).
+
+- **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Ambos ajustes son locales. No modifican los avisos de Windows ni la temperatura de la pantalla.
+- **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. No se extrae el texto ni se guarda un historial. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.
+- El primer color utiliza el tono de la portada cuando existe. Las otras opciones aplican un tono fijo. Las preferencias se guardan en `%LOCALAPPDATA%\DDIslandLab\options.txt`.
+- Direct2D dibuja las ondas de la barra de progreso en la vista ampliada. GDI se mantiene como respaldo y para el resto de la ventana. La aceleración por hardware depende del entorno.
+
+## Uso de la cápsula
 
 - Pulsa la portada, el reloj o los anillos para expandir. Pulsa la cabecera para contraer. Al reproducir, la vista compacta muestra portada, ondas y controles multimedia.
 - Arrastra desde esas zonas para mover la isla. Suéltala a 14 píxeles o menos de un borde lateral o superior del área de trabajo para acoplarla. En los laterales, arrastra desde la portada o las ondas. También puedes elegir Libre, Arriba, Izq. o Der. en Ajustes.
@@ -25,7 +36,7 @@ cargo build --release --locked
 .\target\release\isla-lab.exe --expanded
 ~~~
 
-Para probar el renderizado sin metadatos y con una pista ficticia, establece ISLA_LAB_PREVIEW en la ruta de un PNG de prueba antes de ejecutar cargo test. Se sobrescribirá ese archivo. Si también defines ISLA_MENU_PREVIEW, se renderiza el selector de sesiones. ISLA_VIEW admite compact, side y settings para mostrar distintas vistas. ISLA_GPU_TEST habilita las comprobaciones locales de contadores y sesiones de Windows sin cambiar el audio.
+Para probar el renderizado sin metadatos y con una pista ficticia, establece ISLA_LAB_PREVIEW en la ruta de un PNG de prueba antes de ejecutar cargo test. Se sobrescribirá ese archivo. Si también defines ISLA_MENU_PREVIEW, se renderiza el selector de sesiones. ISLA_VIEW admite compact, side, settings, style, notice, reading y example (requiere Calculadora de Windows) para mostrar distintas vistas. ISLA_GPU_TEST habilita las comprobaciones locales de contadores y sesiones de Windows sin cambiar el audio.
 
 ## Comparación local
 

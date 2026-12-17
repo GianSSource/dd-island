@@ -202,7 +202,7 @@ impl Placement {
             }
         }
     }
-    pub fn finish(&mut self, open: bool) -> bool {
+    pub fn finish(&mut self, open: bool, scale: f32, reading: bool) -> bool {
         let Some((_, _, moved)) = self.drag.take() else {
             return false;
         };
@@ -213,8 +213,12 @@ impl Placement {
             } else if from_side {
                 (SIDE_W, SIDE_H)
             } else {
-                (WIDTH, HEIGHT)
+                (if reading { 148 } else { WIDTH }, HEIGHT)
             };
+            let (w, h) = (
+                (w as f32 * scale).round() as i32,
+                (h as f32 * scale).round() as i32,
+            );
             let a = area(self.anchor);
             let r = clamp(self.anchor, a, w, h);
             self.dock = Dock::snap(
@@ -229,7 +233,7 @@ impl Placement {
             if self.dock.side() {
                 self.anchor.y = r.y + h / 2;
             } else if from_side {
-                self.anchor.y = r.y + (h - HEIGHT) / 2;
+                self.anchor.y = r.y + (h - (HEIGHT as f32 * scale).round() as i32) / 2;
             }
             self.anchor.x = self.anchor.x.clamp(a.left, a.right - 1);
             self.anchor.y = self.anchor.y.clamp(a.top, a.bottom - 1);
