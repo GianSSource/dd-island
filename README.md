@@ -78,3 +78,9 @@ En la cabecera expandida, la luna activa o desactiva **No molestar**. También p
 El libro activa **Modo lectura** y reduce la isla a un reloj cálido sin ondas ni expansión al pasar el cursor. Haz clic para abrirla y vuelve a pulsar el libro para salir. El menú de clic derecho también permite cambiar ambos modos.
 
 La lectura mantiene el silencio aunque venza el plazo de No molestar. Los dos modos se guardan de forma independiente. El temporizador sigue contando y los avisos omitidos no se reproducen al salir.
+
+### Pantalla cálida
+
+Al activar Lectura, Isla añade un tinte ámbar en las pantallas del escritorio. En el menú de clic derecho, **Pantalla cálida** permite elegir Sin filtro, Suave (25 %), Intermedia (45 %, inicial), Intensa (75 %) o ajustar el deslizador. La intensidad se guarda al cerrar el submenú. El porcentaje indica la fuerza relativa del efecto, no una temperatura calibrada en kelvin. Puede sumarse a la Luz nocturna de Windows y aparecer en capturas de escritorio.
+
+Al salir de Lectura, ocultar Isla o cerrarla se retiran las capas sin modificar la calibración del monitor. Para la prueba visual breve, establece ISLA_TEST_TINT=1 antes de ejecutar Isla.exe --test.

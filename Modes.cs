@@ -26,6 +26,7 @@ partial class Isla {
         }
         menu.Items.Add(periods);
         menu.Items.Add(readingOption);
+        SetupTint(menu);
         menu.Items.Add(new Separator());
         long until=(long)(Registry.GetValue(settings,"QuietUntil",0L)??0L);
         if(until<0 || until>DateTime.MaxValue.Ticks) until=0;
@@ -55,6 +56,7 @@ partial class Isla {
         PaintMode("moon",dnd,"No molestar",Color.FromRgb(196,181,253));
         PaintMode("book",reading,"Modo lectura",Color.FromRgb(255,211,151));
         Expand(entering?false:expanded);
+        ApplyTint();
     }
     void PaintMode(string name,bool enabled,string label,Color color) {
         var button=Get<Button>(name);

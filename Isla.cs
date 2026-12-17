@@ -112,6 +112,7 @@ partial class Isla {
                     AlertMenu(new ContextMenu());
                     alerts=true; window.Opacity=0; window.Show();
                     TestModes();
+                    if(Environment.GetEnvironmentVariable("ISLA_TEST_TINT")=="1") await TestTint();
                     AppBanner("Mensajes","Texto de prueba",1,false);
                     if(Get<TextBlock>("status").Text!="Nuevo aviso") throw new Exception("Error de privacidad");
                     await PreviewApp();
