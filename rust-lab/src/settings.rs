@@ -293,7 +293,7 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.5"
+                "Rust Lab  0.5.1"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");

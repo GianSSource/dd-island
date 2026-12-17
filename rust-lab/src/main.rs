@@ -6,6 +6,7 @@ mod media;
 mod menu;
 mod tray;
 mod vector;
+mod waveform;
 use media::Action;
 mod placement;
 mod settings;
@@ -257,6 +258,7 @@ struct App {
     flyout: bool,
     remaining: bool,
     paused_until: Option<Instant>,
+    render_second: (u64, u64),
 }
 impl App {
     fn new() -> Self {
@@ -264,7 +266,11 @@ impl App {
             tray: None,
             alerts: alerts::Alerts::new(),
             resized: None,
-            vector: unsafe { vector::Wave::create().ok() },
+            vector: if std::env::args().any(|s| s == "--direct2d") {
+                unsafe { vector::Wave::create().ok() }
+            } else {
+                None
+            },
             settings: settings::Settings::new(),
             surface: None,
             menu: Default::default(),
@@ -283,6 +289,7 @@ impl App {
             flyout: false,
             remaining: false,
             paused_until: None,
+            render_second: (u64::MAX, u64::MAX),
         }
     }
     fn flip(&mut self) {
@@ -320,7 +327,19 @@ impl App {
             self.waves[49] = 0.34 * self.waves[48] + 0.66 * peak;
         }
     }
+    fn time_labels(&self) -> (u64, u64) {
+        let pos = self.track.position();
+        (
+            pos as u64,
+            if self.remaining {
+                (self.track.duration - pos) as u64
+            } else {
+                0
+            },
+        )
+    }
     unsafe fn paint(&mut self, hwnd: HWND) {
+        self.render_second = self.time_labels();
         let a = (self.anim.powi(3) * (10. + self.anim * (-15. + 6. * self.anim))).clamp(0., 1.);
         if self.placement.hidden {
             return;
@@ -370,6 +389,7 @@ impl App {
             .as_ref()
             .filter(|_| !prefs.silent() && (a == 1. || a == 0.));
         let has_media = !t.title.is_empty();
+        let mut strip = None;
         if a == 0. && notice.is_some() && !side {
             if let Some(n) = notice {
                 n.draw(dc, false);
@@ -476,7 +496,9 @@ impl App {
                     .vector
                     .as_ref()
                     .is_some_and(|wave| wave.draw(dc, &self.waves, f, accent, t.seekable).is_ok());
-            if !vector_ok {
+            if !vector_ok && a == 1. && !self.flyout {
+                strip = Some(f);
+            } else if !vector_ok {
                 for (i, v) in self.waves.iter().enumerate() {
                     let h = 2 + (v * 10.) as i32;
                     bar(
@@ -539,6 +561,9 @@ impl App {
         SetViewportOrgEx(dc, 0, 0, null_mut());
         GdiFlush();
         let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (width * height) as usize);
+        if let Some(progress) = strip {
+            waveform::draw(pixels, &self.waves, progress, accent, t.seekable);
+        }
         if a >= 0.5 {
             if !self.settings.visible && !self.menu.visible {
                 self.dashboard.rings(pixels, width, height, stats);
@@ -662,6 +687,51 @@ impl App {
             height,
             prefs.scale(),
         );
+        self.present(hwnd, screen, dc, width, height);
+    }
+    // Non-timer events always repaint. During steady playback, only the waveform
+    // changes between seconds, as long as the session snapshot stays identical.
+    unsafe fn paint_strip(&mut self, hwnd: HWND) -> bool {
+        if self.vector.is_some()
+            || self.settings.options.scale() != 1.
+            || self.placement.hidden
+            || self.flyout
+            || self.drag.is_some()
+            || self.volume_drag
+            || !self.track.playing
+            || self.anim != 1.
+            || !self.open
+            || self.track.failed
+        {
+            return false;
+        }
+        let Some(s) = self.surface.as_ref() else {
+            return false;
+        };
+        if (s.width, s.height) != (FULL, TALL) {
+            return false;
+        }
+        let t = &self.track;
+        let pos = t.position();
+        let progress = if t.duration > 0. {
+            pos / t.duration
+        } else {
+            0.
+        };
+        let tint = self.settings.options.tint;
+        let accent = if tint == 0 && t.accent != 0 {
+            t.accent
+        } else {
+            settings::COLORS[tint]
+        };
+        GdiFlush();
+        let pixels = std::slice::from_raw_parts_mut(s.bits, (FULL * TALL) as usize);
+        waveform::draw(pixels, &self.waves, progress, accent, t.seekable);
+        let screen = GetDC(null_mut());
+        self.present(hwnd, screen, s.dc, FULL, TALL);
+        true
+    }
+    unsafe fn present(&self, hwnd: HWND, screen: HDC, dc: HDC, width: i32, height: i32) {
         let dest = self.placement.origin(width, height);
         let blend = BLENDFUNCTION {
             BlendOp: AC_SRC_OVER as u8,
@@ -829,7 +899,18 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     && !app.track.playing
                     && app.drag.is_none();
                 let before = app.track.clone();
+                let prev_anim = app.anim;
+                let was_dragging = app.drag.is_some();
                 app.tick();
+                if !changed
+                    && prev_anim == 1.
+                    && !was_dragging
+                    && std::sync::Arc::ptr_eq(&before, &app.track)
+                    && app.render_second == app.time_labels()
+                    && app.paint_strip(hwnd)
+                {
+                    return;
+                }
                 if was_static
                     && app.anim == 1.
                     && before.id == app.track.id

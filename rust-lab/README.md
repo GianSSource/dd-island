@@ -1,6 +1,6 @@
-# Isla Lab 0.5 · Reproductor experimental para Windows x64
+# Isla Lab 0.5.1 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Si tienes abierta la versión 0.4, ciérrala antes de probar la 0.5. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra la versión 0.4 o 0.5 antes de abrir la 0.5.1. Comparten el identificador de instancia.
 
 ## Enfoque y estilo
 
@@ -9,7 +9,7 @@ El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derec
 - **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Ambos ajustes son locales. No modifican los avisos de Windows ni la temperatura de la pantalla.
 - **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. No se extrae el texto ni se guarda un historial. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.
 - El primer color utiliza el tono de la portada cuando existe. Las otras opciones aplican un tono fijo. Las preferencias se guardan en `%LOCALAPPDATA%\DDIslandLab\options.txt`.
-- Direct2D dibuja las ondas de la barra de progreso en la vista ampliada. GDI se mantiene como respaldo y para el resto de la ventana. La aceleración por hardware depende del entorno.
+- La onda se dibuja directamente en la memoria de la ventana. En reproducción estable al 100 % se actualiza solo la franja de 207 × 28 píxeles entre cambios del reloj de la pista. La ventana se redibuja por completo cuando cambian la sesión, los controles o los datos de rendimiento. Con otras escalas se redibuja y escala el panel completo. Para probar la ruta anterior, inicia el ejecutable con `--direct2d`.
 
 ## Uso de la cápsula
 
@@ -49,3 +49,7 @@ Cierra el prototipo con clic derecho, deja una instancia de Isla abierta y ejecu
 Omite -Expanded para probar la cápsula compacta. El script inicia el prototipo, espera dos segundos y toma 30 muestras de ambos procesos. El prototipo se cierra automáticamente tras 35 segundos. Usa -Binary si el ejecutable está en otra carpeta.
 
 La CPU se calcula sobre todos los procesadores lógicos. La memoria residente incluye páginas compartidas. El script no cambia la vista de la aplicación estable ni el estado de reproducción. Registra esas condiciones para comparar ejecuciones. Las aplicaciones tienen funciones distintas y la prueba no aísla el efecto del lenguaje.
+
+### Comparación del dibujo
+
+Desde rust-lab ejecuta `./compare-renderers.ps1 -Baseline C:\ruta\isla-lab-0.5.exe`. Usa -Binary para indicar la ruta de la compilación nueva y -Compact para medir la cápsula. Se abren tres instancias de prueba simultáneas con preferencias temporales, sin bandeja ni notificaciones. No interactúes con las ventanas durante los 35 segundos de la prueba. La salida compara el ejecutable anterior, el nuevo con Direct2D solicitado y el nuevo con el dibujo predeterminado. Los porcentajes de CPU se normalizan por el número de procesadores lógicos. Las cifras dependen del hardware, del estado de reproducción y de la carga del sistema.
