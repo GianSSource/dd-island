@@ -72,7 +72,7 @@ partial class Isla {
         DrawLevel(v);
         if(!volumeHud.IsVisible) {
             volumeHud.Left=SystemParameters.WorkArea.Left;
-            volumeHud.Top=SystemParameters.WorkArea.Top+(SystemParameters.WorkArea.Height-volumeHud.Height)/2;
+            volumeHud.Top=SystemParameters.WorkArea.Top+(placement==1?8:(SystemParameters.WorkArea.Height-volumeHud.Height)/2);
             volumeHud.Show();
             if(SystemParameters.ClientAreaAnimation) {
                 var slide=new TranslateTransform();

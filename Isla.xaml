@@ -25,7 +25,7 @@
 <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
 </ControlTemplate></Setter.Value></Setter></Style>
 </Window.Resources>
-<Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0" Background="#050506" CornerRadius="0,0,22,22" BorderThickness="0" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
+<Grid Name="stage" Width="660" Height="293"><Border Name="pill" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0" Background="#050506" CornerRadius="0,0,22,22" BorderThickness="0" BorderBrush="#343437" Width="184" Height="42" Cursor="Hand">
 <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="3" Opacity=".32"/></Border.Effect>
 <Grid>
 <Path Name="earLeft" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-16,0,0,0" Fill="#050506" Data="M0,0 L16,0 16,16 Q16,0 0,0 Z"/>
@@ -122,4 +122,10 @@
 <Button Name="start" Foreground="#141023" Width="102" Height="32" FontWeight="SemiBold">Iniciar</Button>
 <Button Name="reset" Width="34" Height="32" FontFamily="Segoe MDL2 Assets" Margin="6,0,0,0" ToolTip="Reiniciar">&#xE72C;</Button>
 </StackPanel></StackPanel>
-</Grid></Grid></StackPanel></Grid></Grid></Border></Window>
+</Grid></Grid></StackPanel></Grid></Grid></Border>
+<Canvas Name="satellites">
+<Button Name="miniTimer" Width="72" Height="34" Background="#101013" Foreground="#FFCC84" ToolTip="Abrir temporizador" Visibility="Collapsed">
+<StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,5,0">&#xE916;</TextBlock><TextBlock Name="miniTime" VerticalAlignment="Center" FontWeight="SemiBold"/></StackPanel></Button>
+<Button Name="miniFiles" Width="50" Height="34" Background="#101013" Foreground="#B7E8FF" ToolTip="Abrir bandeja" Visibility="Collapsed">
+<StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,5,0">&#xE8B7;</TextBlock><TextBlock Name="miniCount" VerticalAlignment="Center" FontWeight="SemiBold"/></StackPanel></Button>
+</Canvas></Grid></Window>

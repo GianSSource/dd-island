@@ -41,23 +41,24 @@ partial class Isla {
         menu.Items.Add(hover);
         hoverTimer.Tick+=delegate {
             hoverTimer.Stop();
-            if(!pinned && !reading && hover.IsChecked && !shelfMenu && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
+            if(!prepared && !pinned && !reading && hover.IsChecked && !shelfMenu && !menu.IsOpen && !popup.IsOpen && !pill.IsMouseCaptureWithin && window.IsVisible && expanded!=pill.IsMouseOver) Expand(pill.IsMouseOver);
         };
         Action delay=delegate {
             hoverTimer.Stop();
             hoverTimer.Interval=TimeSpan.FromMilliseconds(pill.IsMouseOver?260:500);
-            if(!pinned && !reading && hover.IsChecked) hoverTimer.Start();
+            if(!prepared && !pinned && !reading && hover.IsChecked) hoverTimer.Start();
         };
         pill.MouseEnter+=delegate {delay();};
         pill.MouseLeave+=delegate {delay();};
         popup.Closed+=delegate {delay();}; menu.Closed+=delegate {delay();};
         Choice(menu,"Shape","Diseño",new[]{"Muesca","Cápsula"},Shape,0);
+        PlacementMenu(menu);
         ConfigureHud(menu);
         SkinMenu(menu);
         Choice(menu,"Position","Posición",new[]{"Izquierda","Centro","Derecha"},i=>{alignment=i; Position();},1);
         Choice(menu,"Scale","Tamaño",new[]{"Pequeño","Normal","Grande"},i=>{
             double size=Math.Min(0.85+i*0.15,SystemParameters.WorkArea.Width/660);
-            pill.LayoutTransform=new ScaleTransform(size,size);
+            Get<Grid>("stage").LayoutTransform=new ScaleTransform(size,size);
             window.Width=660*size; window.Height=293*size; Position();
         },1);
         Choice(menu,"Color","Color",new[]{"Lavanda","Menta","Durazno"},i=>{

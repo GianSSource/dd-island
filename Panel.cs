@@ -97,7 +97,7 @@ partial class Isla {
         switch(section) {
             case 0:
                 Switch("Fijar isla abierta",pinOption,"La chincheta mantiene la isla visible y pausa la ocultación inteligente.");
-                Switch("Ocultación inteligente",smartOption,pinned && smartHide?"En pausa hasta que desfijes la isla.":"Si tapa la ventana activa, se oculta. Acerca el cursor al borde superior para verla.");
+                Switch("Ocultación inteligente",smartOption,pinned && smartHide?"En pausa hasta que desfijes la isla.":"Si tapa la ventana activa, se oculta. Acerca el cursor al borde de anclaje o a su ubicación libre para verla.");
                 Switch("Ocultar en pantalla completa",fullOption,"Al salir del juego o video, la isla vuelve a aparecer.");
                 Switch("Expandir al pasar el cursor",hoverOption,"Durante la lectura solo se abre con un clic.");
                 Switch("Iniciar con Windows",startupOption);
@@ -106,7 +106,7 @@ partial class Isla {
                 ThemeCards();
                 Switch("Borde luminoso",glowItem);
                 Switch("Color de la portada",albumItem);
-                Options("Diseño","Shape");Options("Posición","Position");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen lateral",hudOption);break;
+                Options("Ubicación","Dock");Options("Diseño","Shape");if(placement==0) Options("Posición","Position");Switch("Miniislas de actividad",miniOption,"Accesos al temporizador y a los archivos de la bandeja.");Options("Tamaño","Scale");Options("Color","Color");Switch("Volumen lateral",hudOption);break;
             case 2:
                 Switch((string)quietOption.Header,quietOption);
                 Switch("Modo lectura",readingOption);
@@ -132,6 +132,7 @@ partial class Isla {
     void TestPanel() {
         var menu=new ContextMenu();
         SetupFullscreen(menu);
+        TestPlacement();
         TestVisibility();
         TestSkins();
         quietOption=new MenuItem{Header="No molestar"};

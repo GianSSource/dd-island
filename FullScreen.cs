@@ -37,7 +37,9 @@ partial class Isla {
         double scale=(host.right-host.left)/660.0;
         int half=(int)Math.Ceiling((FixedOpen?606:reading?126:hasTrack?228:192)*scale/2);
         int center=host.left+(host.right-host.left)/2;
-        int top=host.top+(int)Math.Round((docked?0:10)*scale);
+        if(placement==1) center=host.left+half;
+        if(placement==2) center=host.right-half;
+        int top=host.top+(int)Math.Round((docked || Side?0:10)*scale);
         return new Bounds{left=center-half,right=center+half,top=top,bottom=top+(int)Math.Ceiling((FixedOpen?242:reading?34:42)*scale)};
     }
     bool ExternalBounds(IntPtr own,out Bounds rect,out bool fullscreen) {
@@ -62,6 +64,7 @@ partial class Isla {
     void Conceal(bool hide) {
         if(concealed==hide) return;
         concealed=hide;
+        ArrangeMinis();
         hoverTimer.Stop();
         if(dismiss.IsEnabled) HideNotice();
         if(hide) {
@@ -85,7 +88,7 @@ partial class Isla {
         return now>=revealUntil;
     }
     void CheckFullscreen() {
-        if(!window.IsVisible || popup.IsOpen || shelfMenu || pill.ContextMenu==null || pill.ContextMenu.IsOpen) return;
+        if(prepared || !window.IsVisible || popup.IsOpen || shelfMenu || pill.ContextMenu==null || pill.ContextMenu.IsOpen) return;
         if(!autoHide && !smartHide) {Conceal(false);return;}
         var own=new WindowInteropHelper(window).Handle;
         Bounds rect,host;bool full;
@@ -95,7 +98,9 @@ partial class Isla {
         var footprint=Footprint(host);
         var mouse=Forms.Cursor.Position;
         bool edge=mouse.Y>=host.top && mouse.Y<host.top+6 && mouse.X>=footprint.left && mouse.X<footprint.right;
-        bool usingIsland=!concealed && (pill.IsMouseOver || pill.IsMouseCaptureWithin || volumeHud.IsMouseOver);
+        if(Side) edge=mouse.Y>=footprint.top && mouse.Y<footprint.bottom && (placement==1?mouse.X>=host.left && mouse.X<host.left+6:mouse.X<host.right && mouse.X>=host.right-6);
+        if(placement==3) edge=concealed && mouse.X>=footprint.left && mouse.X<footprint.right && mouse.Y>=footprint.top && mouse.Y<footprint.bottom;
+        bool usingIsland=!concealed && (Get<System.Windows.Controls.Canvas>("satellites").IsMouseOver || pill.IsMouseOver || pill.IsMouseCaptureWithin || volumeHud.IsMouseOver);
         Conceal(ShouldHide(full,Intersects(rect,footprint),usingIsland,edge,DateTime.UtcNow));
     }
     void Pin(bool value,bool save=true) {

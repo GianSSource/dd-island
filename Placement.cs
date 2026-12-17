@@ -1,0 +1,146 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Microsoft.Win32;
+
+partial class Isla {
+    // Dock values: top, left, right, free.
+    int placement, shapeChoice;
+    double freeX=0.5,freeY=0.3;
+    bool moving,prepared;
+    Point pointerOrigin;
+    double initialCenter,initialTop;
+    MenuItem miniOption;
+    bool Side {get {return placement==1 || placement==2;}}
+    double ScaleFactor {get {return window.Width/660.0;}}
+    double RestWidth {get {return reading?126:hasTrack?228:192;}}
+    bool MinisEnabled {get {return miniOption!=null && miniOption.IsChecked && !reading;}}
+    bool MiniTimer {get {return MinisEnabled && remaining<duration;}}
+    bool MiniFiles {get {return MinisEnabled && shelfFiles.Count>0;}}
+    static double Clamp(double n,double min,double max) {return Math.Max(min,Math.Min(max,n));}
+    void Position() {
+        Rect a=SystemParameters.WorkArea;
+        double s=ScaleFactor;
+        if(placement==0) {
+            window.Top=a.Top;window.Left=a.Left+(a.Width-window.Width)*alignment/2;
+        } else if(Side) {
+            window.Left=placement==1?a.Left:a.Right-window.Width;
+            window.Top=a.Top+Math.Max(0,(a.Height-242*s)/2);
+        } else {
+            double w=(expanded?606:dismiss.IsEnabled?312:RestWidth)*s;
+            double l=w/2+(MiniTimer && !expanded?90:0)*s;
+            double r=w/2+(MiniFiles && !expanded?68:0)*s;
+            double h=(expanded?258:60)*s;
+            window.Left=Clamp(a.Left+freeX*a.Width,a.Left+l,a.Right-r)-window.Width/2;
+            window.Top=Clamp(a.Top+freeY*a.Height,a.Top,a.Bottom-h);
+        }
+    }
+    void SetPlacement(int index) {
+        placement=index;
+        pill.HorizontalAlignment=index==1?HorizontalAlignment.Left:index==2?HorizontalAlignment.Right:HorizontalAlignment.Center;
+        Shape(shapeChoice);
+        Position();
+        ArrangeMinis();
+    }
+    void PlacementMenu(ContextMenu menu) {
+        freeX=Clamp((int)(Registry.GetValue(settings,"FreeX",5000)??5000)/10000.0,0,1);
+        freeY=Clamp((int)(Registry.GetValue(settings,"FreeY",3000)??3000)/10000.0,0,1);
+        miniOption=new MenuItem{Header="Miniislas de actividad",IsCheckable=true,IsChecked=(int)(Registry.GetValue(settings,"MiniActivities",1)??1)==1};
+        miniOption.Click+=delegate {
+            Registry.SetValue(settings,"MiniActivities",miniOption.IsChecked?1:0);
+            Position();ArrangeMinis();
+        };
+        Choice(menu,"Dock","Ubicación",new[]{"Arriba","Izq.","Der.","Libre"},SetPlacement,0);
+        menu.Items.Add(miniOption);
+    }
+    void TestPlacement() {
+        int saved=placement;
+        bool minis=miniOption.IsChecked;
+        double x=freeX,y=freeY,timeBefore=remaining;
+        var host=new Bounds{left=10,top=20,right=670,bottom=313};
+        SetPlacement(1);
+        if(Footprint(host).left!=10 || pill.HorizontalAlignment!=HorizontalAlignment.Left) throw new Exception("Anclaje izquierdo");
+        SetPlacement(2);
+        if(Footprint(host).right!=670 || pill.HorizontalAlignment!=HorizontalAlignment.Right) throw new Exception("Anclaje derecho");
+        freeX=1;freeY=1;SetPlacement(3);Expand(true);
+        Rect area=SystemParameters.WorkArea;
+        if(window.Left+633*ScaleFactor>area.Right+1 || window.Top+252*ScaleFactor>area.Bottom+1) throw new Exception("Límites de arrastre");
+        miniOption.IsChecked=true;remaining=60;shelfFiles.Add("Ejemplo.txt");Expand(false);
+        if(!Get<Button>("miniTimer").IsVisible || !Get<Button>("miniFiles").IsVisible) throw new Exception("Miniislas");
+        Conceal(true);
+        if(Get<Button>("miniTimer").IsVisible || Get<Button>("miniFiles").IsVisible) throw new Exception("Ocultación secundaria");
+        Conceal(false);Expand(true);
+        if(Get<Button>("miniTimer").IsVisible) throw new Exception("Miniisla duplicada");
+        miniOption.IsChecked=minis;remaining=timeBefore;shelfFiles.Clear();freeX=x;freeY=y;SetPlacement(saved);
+    }
+    void InitPlacement() {
+        Get<Button>("miniTimer").Click+=delegate {hoverTimer.Stop();Widget(2);Expand(true);};
+        Get<Button>("miniFiles").Click+=delegate {hoverTimer.Stop();Widget(1);Expand(true);};
+        pill.PreviewMouseLeftButtonDown+=delegate(object sender,MouseButtonEventArgs e) {
+            if(InControl(e.OriginalSource) || e.GetPosition(pill).Y>42 || dismiss.IsEnabled) return;
+            hoverTimer.Stop();
+            prepared=pill.CaptureMouse();
+            pointerOrigin=window.PointToScreen(e.GetPosition(window));
+            initialCenter=window.Left+(Side?(placement==1?pill.ActualWidth/2:660-pill.ActualWidth/2)*ScaleFactor:window.Width/2);
+            initialTop=window.Top;
+        };
+        pill.PreviewMouseMove+=delegate(object sender,MouseEventArgs e) {
+            if(!prepared || e.LeftButton!=MouseButtonState.Pressed) return;
+            MoveToPointer(e);
+        };
+        pill.PreviewMouseLeftButtonUp+=delegate(object sender,MouseButtonEventArgs e) {
+            if(!prepared) return;
+            MoveToPointer(e);
+            EndMove();
+        };
+        pill.LostMouseCapture+=delegate {if(prepared && !pill.IsMouseCaptured) EndMove();};
+    }
+    void MoveToPointer(MouseEventArgs e) {
+        var p=window.PointToScreen(e.GetPosition(window));
+        var delta=PresentationSource.FromVisual(window).CompositionTarget.TransformFromDevice.Transform(p-pointerOrigin);
+        if(!moving && delta.Length<6) return;
+        moving=true;hoverTimer.Stop();
+        Rect area=SystemParameters.WorkArea;
+        freeX=Clamp((initialCenter+delta.X-area.Left)/area.Width,0,1);
+        freeY=Clamp((initialTop+delta.Y-area.Top)/area.Height,0,1);
+        if(placement!=3) SetPlacement(3); else Position();
+        e.Handled=true;
+    }
+    void EndMove() {
+        prepared=false;
+        if(pill.IsMouseCaptured) pill.ReleaseMouseCapture();
+        if(!moving) return;
+        moving=false;
+        Registry.SetValue(settings,"FreeX",(int)Math.Round(freeX*10000));
+        Registry.SetValue(settings,"FreeY",(int)Math.Round(freeY*10000));
+        ((MenuItem)choicesMenu["Dock"].Items[3]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        revealUntil=DateTime.UtcNow.AddSeconds(1);
+    }
+    void PlaceMini(Button button,bool show,double x) {
+        Canvas.SetLeft(button,x);
+        Canvas.SetTop(button,placement==0 && docked?4:Side?4:14);
+        if(!show) {button.Visibility=Visibility.Collapsed;return;}
+        if(button.Visibility==Visibility.Visible) return;
+        button.Visibility=Visibility.Visible;
+        if(SystemParameters.ClientAreaAnimation) {
+            var scale=new ScaleTransform(1,1);
+            button.RenderTransformOrigin=new Point(.5,.5);
+            button.RenderTransform=scale;
+            var pop=new DoubleAnimation(.65,1,TimeSpan.FromMilliseconds(260)){EasingFunction=new BackEase{Amplitude=.55,EasingMode=EasingMode.EaseOut}};
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty,pop);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty,pop);
+        }
+    }
+    void ArrangeMinis() {
+        bool visible=!expanded && !concealed && !dismiss.IsEnabled;
+        double gap=docked?18:8;
+        double timerX=330-RestWidth/2-gap-72,filesX=330+RestWidth/2+gap;
+        if(placement==1) {timerX=RestWidth+8;filesX=timerX+(MiniTimer?80:0);}
+        if(placement==2) {filesX=660-RestWidth-58;timerX=660-RestWidth-80-(MiniFiles?58:0);}
+        PlaceMini(Get<Button>("miniTimer"),visible && MiniTimer,timerX);
+        PlaceMini(Get<Button>("miniFiles"),visible && MiniFiles,filesX);
+    }
+}

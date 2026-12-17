@@ -19,6 +19,8 @@ partial class Isla {
         IEasingFunction ease=expanded?(IEasingFunction)new BackEase{Amplitude=0.36,EasingMode=EasingMode.EaseOut}:new CubicEase{EasingMode=EasingMode.EaseOut};
         var duration=TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation?(expanded?330:230):0);
         Corners();
+        if(placement==3) Position();
+        ArrangeMinis();
         double width=expanded?606:reading?126:dismiss.IsEnabled?312:hasTrack?228:192;
         double height=expanded?242:reading?34:42;
         pill.BeginAnimation(FrameworkElement.WidthProperty,new DoubleAnimation(width,duration){EasingFunction=ease});

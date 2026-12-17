@@ -120,3 +120,9 @@ La chincheta tiene prioridad sobre la ocultación inteligente. Al desfijar la is
 En **Panel de Isla → Apariencia** elige Clásico, AMOLED (negro puro), Cristal (degradado translúcido con opacidad regulable del 72 al 98 %) o Personal (color de fondo con contraste protegido). Cristal no desenfoca las ventanas del escritorio. Los ajustes se conservan en el perfil del usuario.
 
 El borde luminoso opcional sigue el color de acento y cambia durante los avisos. Lectura suspende el brillo. Desactiva **Color de la portada** si prefieres mantener tu acento aunque cambie la canción.
+
+## Ubicación y miniislas
+
+En **Panel → Apariencia → Ubicación**, elige Arriba, Izq., Der. o Libre. Los anclajes laterales se expanden horizontalmente. Arrastra el reloj para cambiar a Libre y guardar la posición en el área de trabajo del monitor principal. Un clic abre o cierra la isla. La chincheta mantiene el panel abierto ante la ocultación inteligente.
+
+Activa **Miniislas de actividad** para ver el tiempo restante o la cantidad de archivos junto a la isla compacta. Pulsa cada indicador para abrir Enfoque o Bandeja.

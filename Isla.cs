@@ -29,11 +29,6 @@ partial class Isla {
             keybd_event(key,0,2,UIntPtr.Zero);
         };
     }
-    void Position() {
-        Rect area = SystemParameters.WorkArea;
-        window.Top = area.Top;
-        window.Left = area.Left + (area.Width-window.Width)*alignment/2;
-    }
     void Expand(bool open) {
         bool changed=expanded!=open;
         expanded=open;
@@ -62,8 +57,10 @@ partial class Isla {
         int seconds=(int)Math.Ceiling(remaining);
         string timer=String.Format("{0:00}:{1:00}",seconds/60,seconds%60);
         Get<TextBlock>("time").Text=timer;
+        Get<TextBlock>("miniTime").Text=timer;
+        ArrangeMinis();
         Get<Button>("start").Content=running?"Pausar":remaining==0?"Otra vez":remaining<duration?"Continuar":"Iniciar";
-        Get<TextBlock>("clock").Text=(!reading && !expanded && remaining<duration)?timer:DateTime.Now.ToString("HH:mm");
+        Get<TextBlock>("clock").Text=(!reading && !expanded && !MiniTimer && remaining<duration)?timer:DateTime.Now.ToString("HH:mm");
         Get<System.Windows.Shapes.Ellipse>("dot").Fill=running?System.Windows.Media.Brushes.Plum:System.Windows.Media.Brushes.MediumSpringGreen;
         var p=Forms.SystemInformation.PowerStatus;
         bool battery=(p.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery)==0 && p.BatteryLifePercent>=0 && p.BatteryLifePercent<=1;
@@ -92,7 +89,7 @@ partial class Isla {
         window.Deactivated += delegate { if(!FixedOpen && expanded && !popup.IsOpen && !shelfMenu) Expand(false); };
         Get<Button>("start").Click += delegate { ToggleTimer(); };
         Get<Button>("reset").Click += delegate { running=false; remaining=duration; Update(); };
-        Media("down",174); Media("up",175); SetupPlayer(); InitWidgets();
+        Media("down",174); Media("up",175); SetupPlayer(); InitWidgets(); InitPlacement();
         Update();
     }
     int Run(bool test) {
