@@ -113,7 +113,24 @@ partial class Isla {
                     selected=null;
                     var session=Resolve();
                     if(session!=null) { Timeline(session); await LoadMedia(); if(!hasTrack || lastTrack==null || Get<TextBlock>("song").Text.Length==0) throw new Exception("Faltan metadatos"); }
-                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)); if(audio.Level<0) throw new Exception("Audio no disponible");
+                    if(session!=null && seek.IsEnabled && length>20) {
+                        pill.BeginAnimation(FrameworkElement.WidthProperty,null);
+                        pill.BeginAnimation(FrameworkElement.HeightProperty,null);
+                        pill.Width=352; pill.Height=352;
+                        window.Measure(new Size(390,404)); window.Arrange(new Rect(0,0,390,404)); window.UpdateLayout();
+                        seek.Measure(new Size(224,24)); seek.Arrange(new Rect(0,0,224,24)); seek.UpdateLayout();
+                        dragging=true;
+                        PreviewPosition(new Point(seek.ActualWidth/2,8));
+                        Timeline(session); Progress();
+                        if(Math.Abs(seek.Value-length/2)>1) throw new Exception("Error en clic central "+seek.Value+" ancho "+seek.ActualWidth);
+                        PreviewPosition(new Point(0,8));
+                        if(seek.Value>1) throw new Exception("Error al retroceder");
+                        PreviewPosition(new Point(seek.ActualWidth,8));
+                        if(seek.Value<length-1) throw new Exception("Error al avanzar");
+                        dragging=false;
+                        Timeline(session);
+                    }
+                    System.IO.File.WriteAllText("isla-test.log","Salidas: "+devices.Items.Count+" Sesiones: "+(popup.Items.Count-1)+" Avance: "+seek.IsEnabled); if(audio.Level<0) throw new Exception("Audio no disponible");
                     app.Shutdown(!running && remaining>0 && expanded ? 0 : 1);
                 } catch(Exception e) {System.IO.File.WriteAllText("test-error.txt",e.ToString()); app.Shutdown(5);}
             }));

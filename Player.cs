@@ -69,7 +69,7 @@ partial class Isla {
         } catch(Exception) {}
     }
     void SelectPlayer(Session s) {
-        selected=s; active=null;lastTrack=null;Track(false);RefreshMedia();
+        CancelSeek(); selected=s; active=null;lastTrack=null;Track(false);RefreshMedia();
     }
     Session Resolve() {
         if(selected!=null) {
@@ -95,9 +95,22 @@ partial class Isla {
         var t=TimeSpan.FromSeconds(Math.Max(0,seconds));
         return t.ToString(t.TotalHours>=1?@"h\:mm\:ss":@"mm\:ss");
     }
+    bool dragging,keyboardSeek;
+    int seekVersion;
+    DateTime holdUntil,noticeUntil,previousSample;
+    string seekNotice;
+    void CancelSeek() {
+        seekVersion++;
+        dragging=keyboardSeek=false;
+        holdUntil=noticeUntil=DateTime.MinValue;
+        if(seek.IsMouseCaptured) seek.ReleaseMouseCapture();
+    }
     void Timeline(Session s) {
+        if(dragging || keyboardSeek) return;
         var info=s.GetPlaybackInfo();
         var t=s.GetTimelineProperties();
+        if(DateTime.UtcNow<holdUntil && (t==null || t.LastUpdatedTime.UtcDateTime<=previousSample)) return;
+        holdUntil=DateTime.MinValue;
         if(t==null || info==null) {
             length=0; seek.IsEnabled=false; Get<TextBlock>("total").Text="—"; Progress(); return;
         }
@@ -109,26 +122,75 @@ partial class Isla {
         sampled=t.LastUpdatedTime.UtcDateTime;
         if(sampled.Year<2000) sampled=DateTime.UtcNow;
         seek.IsEnabled=length>0 && info.Controls.IsPlaybackPositionEnabled;
+        seek.ToolTip=seek.IsEnabled?"Haz clic o arrastra para cambiar de posición":"El reproductor no permite cambiar de posición";
+        ToolTipService.SetShowOnDisabled(seek,true);
         seek.Maximum=Math.Max(1,length);
-        Get<TextBlock>("total").Text=length>0?Stamp(length):"En vivo";
         Progress();
     }
     void Progress() {
-        if(!seek.IsMouseCaptureWithin) seek.Value=Math.Min(length,Math.Max(0,position+(DateTime.UtcNow-sampled).TotalSeconds*rate));
+        if(!dragging && !keyboardSeek) seek.Value=Math.Min(length,Math.Max(0,position+(DateTime.UtcNow-sampled).TotalSeconds*rate));
         Get<TextBlock>("elapsed").Text=Stamp(seek.Value);
+        Get<TextBlock>("total").Text=DateTime.UtcNow<noticeUntil?seekNotice:length>0?Stamp(length):"En vivo";
+    }
+    void PreviewPosition(Point point) {
+        var track=seek.Template.FindName("PART_Track",seek) as System.Windows.Controls.Primitives.Track;
+        if(track==null || track.ActualWidth<=0) return;
+        double thumb=track.Thumb==null?0:track.Thumb.ActualWidth;
+        double x=seek.TranslatePoint(point,track).X;
+        double value=length*(x-thumb/2)/Math.Max(1,track.ActualWidth-thumb);
+        if(!Double.IsNaN(value)) seek.Value=Math.Max(0,Math.Min(length,value));
+        Progress();
     }
     async void Seek() {
         if(active==null || !seek.IsEnabled) return;
+        int version=++seekVersion;
+        previousSample=DateTime.UtcNow;
+        position=seek.Value; sampled=previousSample;
+        holdUntil=sampled.AddSeconds(4);
+        noticeUntil=DateTime.MinValue;
+        bool ok=false;
         try {
-            position=seek.Value;sampled=DateTime.UtcNow;
-            await Read(active.TryChangePlaybackPositionAsync(origin+TimeSpan.FromSeconds(position).Ticks));
-        } catch(Exception) {}
-        RefreshMedia();
+            ok=await Read(active.TryChangePlaybackPositionAsync(origin+TimeSpan.FromSeconds(position).Ticks));
+        } catch(Exception ex) {System.Diagnostics.Debug.WriteLine(ex);}
+        if(version!=seekVersion) return;
+        if(!ok) holdUntil=DateTime.MinValue;
+        if(!ok) {
+            seekNotice="No disponible"; noticeUntil=DateTime.UtcNow.AddSeconds(3);
+            RefreshMedia();
+        }
     }
     void SetupPlayer() {
         seek=Get<Slider>("seek");volume=Get<Slider>("volume");
-        seek.AddHandler(UIElement.MouseLeftButtonUpEvent,new System.Windows.Input.MouseButtonEventHandler(delegate {Seek();}),true);
-        seek.KeyUp+=delegate {Seek();};
+        seek.PreviewMouseLeftButtonDown+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
+            e.Handled=true;
+            seek.Focus();
+            dragging=seek.CaptureMouse();
+            if(dragging) PreviewPosition(e.GetPosition(seek));
+        };
+        seek.PreviewMouseMove+=delegate(object sender,System.Windows.Input.MouseEventArgs e) {
+            if(dragging) {e.Handled=true; PreviewPosition(e.GetPosition(seek));}
+        };
+        seek.PreviewMouseLeftButtonUp+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
+            if(!dragging) return;
+            e.Handled=true;
+            PreviewPosition(e.GetPosition(seek));
+            dragging=false;
+            seek.ReleaseMouseCapture();
+            Seek();
+        };
+        seek.LostMouseCapture+=delegate {dragging=false;};
+        seek.PreviewKeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e) {
+            switch(e.Key) {
+                case System.Windows.Input.Key.Left: case System.Windows.Input.Key.Right:
+                case System.Windows.Input.Key.Up: case System.Windows.Input.Key.Down:
+                case System.Windows.Input.Key.Home: case System.Windows.Input.Key.End:
+                case System.Windows.Input.Key.PageUp: case System.Windows.Input.Key.PageDown:
+                    keyboardSeek=true; break;
+            }
+        };
+        seek.SmallChange=5;
+        seek.KeyUp+=delegate {if(keyboardSeek) {keyboardSeek=false;Seek();}};
+        seek.LostKeyboardFocus+=delegate {keyboardSeek=false;};
         volume.ValueChanged+=delegate {
             if(!syncing) audio.Level=volume.Value;
             Get<TextBlock>("percent").Text=Math.Round(volume.Value)+"%";

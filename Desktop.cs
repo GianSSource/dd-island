@@ -92,6 +92,7 @@ partial class Isla {
         try {
             if(manager==null) manager=await Read(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
             var session=Resolve();
+            if(active!=session) CancelSeek();
             active=session;
             Get<TextBlock>("source").Text=selected==null?(session==null?"Automático ▾":"Auto · "+SourceName(session)+" ▾"):SourceName(session)+" ▾";
             var playback=session==null?null:session.GetPlaybackInfo();
@@ -101,9 +102,11 @@ partial class Isla {
             var info=await Read(session.TryGetMediaPropertiesAsync());
             if(active!=session) return;
             Track(info!=null);
-            if(hasTrack) Timeline(session);
+
             if(!hasTrack) {lastTrack=null;return;}
             string id=session.SourceAppUserModelId+"|"+info.Title+"|"+info.Artist;
+            if(lastTrack!=id) CancelSeek();
+            Timeline(session);
             if(lastTrack==id) return;
             lastTrack=id;
             Get<TextBlock>("song").Text=info.Title;
