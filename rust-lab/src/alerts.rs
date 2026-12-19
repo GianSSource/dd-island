@@ -16,6 +16,7 @@ pub struct Notice {
     pub expires: Instant,
 }
 pub struct Alerts {
+    pub history: std::collections::VecDeque<(String, String)>,
     pub notice: Option<Notice>,
     pub status: &'static str,
     rx: Option<mpsc::Receiver<Result<Notice, &'static str>>>,
@@ -143,6 +144,7 @@ impl Alerts {
     pub fn new() -> Self {
         Self {
             notice: None,
+            history: Default::default(),
             status: "",
             rx: None,
             active: false,
@@ -155,6 +157,9 @@ impl Alerts {
         self.stop = None;
         self.rx = None;
         self.notice = None;
+        if !on {
+            self.history.clear();
+        }
         self.active = on && !quiet;
         self.status = if on && quiet { "En pausa" } else { "" };
         if !self.active {
@@ -197,13 +202,23 @@ impl Alerts {
         }
         if let Some(result) = self.rx.as_ref().and_then(|rx| rx.try_iter().last()) {
             match result {
-                Ok(n) if visible && n.expires > Instant::now() => self.notice = Some(n),
+                Ok(n) => {
+                    let mut t = unsafe { zeroed() };
+                    unsafe {
+                        GetLocalTime(&mut t);
+                    }
+                    self.history
+                        .push_front((format!("{:02}:{:02}", t.wHour, t.wMinute), n.name.clone()));
+                    self.history.truncate(40);
+                    if visible && n.expires > Instant::now() {
+                        self.notice = Some(n);
+                    }
+                }
                 Err(reason) => {
                     self.status = reason;
                     self.stop = None;
                     self.rx = None;
                 }
-                _ => {}
             }
             return true;
         }

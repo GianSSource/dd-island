@@ -1,13 +1,24 @@
-# Isla Lab 0.5.1 · Reproductor experimental para Windows x64
+# Isla Lab 0.6.0 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra la versión 0.4 o 0.5 antes de abrir la 0.5.1. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra la versión 0.4 o 0.5 antes de abrir la 0.6.0. Comparten el identificador de instancia.
+
+## Panel de herramientas
+
+Los seis botones superiores cambian el panel derecho sin interrumpir el reproductor.
+
+- **Rendimiento** muestra CPU, RAM y GPU.
+- **Archivos** acepta hasta 24 referencias temporales. Arrastra una fila a una carpeta para solicitar una copia. La equis quita la referencia. Al superar el límite se descarta la más antigua.
+- **Notas** muestra las cinco primeras líneas de los primeros 2 KiB de `%LOCALAPPDATA%\DDIslandLab\Notas.txt`. Edita en Bloc de notas y guarda en UTF-8. La vista se actualiza cada dos segundos mientras está abierta.
+- **Pomodoro** ofrece enfoque de 25 minutos y descansos de 5 o 15. Cambiar de duración reinicia el contador. Funciona con la isla contraída. Al terminar muestra un aviso salvo en modo silencioso.
+- **Avisos** conserva en memoria los últimos 40 avisos detectados. Puede omitir avisos simultáneos. Se vacía al pulsar Limpiar, desactivar avisos o salir.
+- **Agentes** consulta registros locales al abrir el panel y cada minuto mientras está visible. Para Codex busca eventos de consumo en los últimos 2 MiB de hasta cuatro archivos recientes de sesiones. Muestra los tokens de la sesión encontrada y la cuota restante cuando hay límites vigentes. Las flechas permiten consultar presupuestos y consumos de otros siete agentes registrados por Isla en `HKCU\Software\DDIsland\UsageBook`. Una raya indica falta de datos. Lab no consulta servicios externos.
 
 ## Enfoque y estilo
 
 El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derecho permite activar No molestar o Lectura y salir. La pestaña **Enfoque y estilo** incluye los interruptores, la selección de color para la onda y tres tamaños (85 %, 100 % y 115 %).
 
 - **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Ambos ajustes son locales. No modifican los avisos de Windows ni la temperatura de la pantalla.
-- **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. No se extrae el texto ni se guarda un historial. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.
+- **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. El historial conserva solo la hora de detección y el nombre de la aplicación. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.
 - El primer color utiliza el tono de la portada cuando existe. Las otras opciones aplican un tono fijo. Las preferencias se guardan en `%LOCALAPPDATA%\DDIslandLab\options.txt`.
 - La onda se dibuja directamente en la memoria de la ventana. En reproducción estable al 100 % se actualiza solo la franja de 207 × 28 píxeles entre cambios del reloj de la pista. La ventana se redibuja por completo cuando cambian la sesión, los controles o los datos de rendimiento. Con otras escalas se redibuja y escala el panel completo. Para probar la ruta anterior, inicia el ejecutable con `--direct2d`.
 

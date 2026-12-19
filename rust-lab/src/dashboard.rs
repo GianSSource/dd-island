@@ -14,6 +14,9 @@ impl Dashboard {
         }
     }
     pub fn rings(&self, frame: &mut [u32], width: i32, height: i32, stats: Sample) {
+        Self::draw_rings(frame, width, height, &[stats.cpu, stats.ram, self.gpu])
+    }
+    pub fn draw_rings(frame: &mut [u32], width: i32, height: i32, values: &[Option<u32>]) {
         use std::sync::OnceLock;
         // Rasterize only pixels touched by the track. Angles and coverage
         // are invariant across frames, including during window resizing.
@@ -32,8 +35,12 @@ impl Dashboard {
             out
         });
         let center_y = 111 + (height - TALL) / 2;
-        for (i, n) in [stats.cpu, stats.ram, self.gpu].into_iter().enumerate() {
-            let center_x = 380 + 78 * i as i32 + (width - FULL) / 2;
+        for (i, n) in values.iter().copied().enumerate() {
+            let center_x = (if values.len() == 2 {
+                402 + 110 * i as i32
+            } else {
+                380 + 78 * i as i32
+            }) + (width - FULL) / 2;
             let end = n.unwrap_or(0) as f32 * std::f32::consts::TAU / 100.;
             let (sn, cs) = end.sin_cos();
             let [r, g, b, _] = COLORS[i].to_le_bytes();

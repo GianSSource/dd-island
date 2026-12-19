@@ -1,7 +1,9 @@
 #![windows_subsystem = "windows"]
+mod agents;
 mod alerts;
 mod dashboard;
 mod gpu;
+mod hub;
 mod media;
 mod menu;
 mod tray;
@@ -245,6 +247,7 @@ struct App {
     menu: menu::AudioMenu,
     placement: placement::Placement,
     monitor: gpu::Monitor,
+    hub: hub::Hub,
     dashboard: dashboard::Dashboard,
     feed: media::Feed,
     sound: Option<media::Sound>,
@@ -276,6 +279,7 @@ impl App {
             menu: Default::default(),
             placement: placement::Placement::new(),
             monitor: gpu::Monitor::start(),
+            hub: hub::Hub::new(),
             dashboard: Default::default(),
             feed: media::Feed::start(),
             sound: media::Sound::connect().ok(),
@@ -435,12 +439,17 @@ impl App {
         } else {
             SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
             label(dc, 46, 10, 14, 0xececec, &time);
+            self.hub.tabs(
+                dc,
+                !self.settings.visible && !self.menu.visible,
+                notice.is_none(),
+            );
             icon(dc, 295, 19, 13, 0xe70e);
             if let Some(n) = notice {
                 n.draw(dc, true);
             }
             if prefs.silent() {
-                icon(dc, 463, 19, 14, if prefs.reading { 0xe82d } else { 0xe708 });
+                icon(dc, 315, 19, 14, if prefs.reading { 0xe82d } else { 0xe708 });
             }
             icon(
                 dc,
@@ -533,7 +542,11 @@ impl App {
             } else if self.menu.visible {
                 self.menu.draw(dc);
             } else {
-                self.dashboard.draw(dc, stats);
+                if self.hub.tab == 0 {
+                    self.dashboard.draw(dc, stats);
+                } else {
+                    self.hub.draw(dc, &self.alerts);
+                }
             }
             if self.flyout {
                 let level = self.sound.as_ref().and_then(|s| s.level());
@@ -566,7 +579,16 @@ impl App {
         }
         if a >= 0.5 {
             if !self.settings.visible && !self.menu.visible {
-                self.dashboard.rings(pixels, width, height, stats);
+                match self.hub.tab {
+                    0 => self.dashboard.rings(pixels, width, height, stats),
+                    5 => dashboard::Dashboard::draw_rings(
+                        pixels,
+                        width,
+                        height,
+                        &self.hub.ai.percentages(),
+                    ),
+                    _ => {}
+                }
             }
             if let Some(art) = &t.cover {
                 for y in 0i32..74 {
@@ -793,7 +815,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
         });
     }
     match msg {
-        WM_RBUTTONUP | REVEAL | tray::CALLBACK => {}
+        WM_DROPFILES | WM_RBUTTONUP | REVEAL | tray::CALLBACK => {}
         WM_TIMER if w == 2 => {
             DestroyWindow(hwnd);
             return 0;
@@ -850,9 +872,26 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
                 SetTimer(hwnd, 3, 16, None);
             }
+            WM_DROPFILES => {
+                app.hub.receive(w as _);
+                if !app.open {
+                    app.flip();
+                    SetTimer(hwnd, 3, 16, None);
+                }
+                app.settings.visible = false;
+                app.menu.visible = false;
+            }
             WM_RBUTTONUP => app.show_settings(hwnd),
             WM_TIMER if w == 4 => {
-                let refresh = app.alerts.poll(!app.placement.hidden);
+                let refresh = app.alerts.poll(!app.placement.hidden)
+                    | app.hub.tick(
+                        app.open
+                            && !app.settings.visible
+                            && !app.menu.visible
+                            && !app.placement.hidden,
+                        &mut app.alerts,
+                        app.settings.options.silent(),
+                    );
                 let busy = app.settings.visible
                     || app.menu.visible
                     || app.flyout
@@ -952,7 +991,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_LBUTTONDOWN => {
-                if app.anim == 1. && y < 31 && x >= 530 {
+                if app.anim == 1. && y < 32 && (330..486).contains(&x) {
+                    app.settings.visible = false;
+                    app.menu.visible = false;
+                    app.hub.select(((x - 330) / 26) as usize);
+                } else if app.anim == 1. && y < 31 && x >= 530 {
                     app.show_settings(hwnd);
                 } else if app.anim == 1. && y < 31 && x >= 487 {
                     app.placement.pinned = !app.placement.pinned;
@@ -983,6 +1026,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                         app.settings_click(hwnd, x, y);
                     } else if app.menu.visible && x > 326 {
                         app.menu.click(&app.feed, x, y);
+                    } else if x > 326 && app.hub.tab != 0 {
+                        app.hub.click(hwnd, x, y, &mut app.alerts);
                     } else if app.flyout && (21..=73).contains(&x) && (49..=169).contains(&y) {
                         app.volume_drag = true;
                         SetCapture(hwnd);
@@ -1021,6 +1066,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_MOUSEMOVE => {
+                if app.hub.drag.is_some() {
+                    app.hub.motion(hwnd, x, y);
+                    return;
+                }
                 if app.placement.drag.is_some() {
                     app.placement.update();
                 } else if app.volume_drag {
@@ -1050,6 +1099,10 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_LBUTTONUP => {
+                if app.hub.drag.take().is_some() {
+                    ReleaseCapture();
+                    return;
+                }
                 if app.placement.drag.is_some() {
                     if app
                         .placement
@@ -1073,6 +1126,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 }
             }
             WM_CAPTURECHANGED => {
+                app.hub.drag = None;
                 app.placement.drag = None;
                 app.volume_drag = false;
                 if app.paused_until.is_none() {
@@ -1139,7 +1193,13 @@ fn main() {
         if hwnd.is_null() {
             std::process::exit(2)
         }
-        if !media::init() {
+        windows_sys::Win32::UI::Shell::DragAcceptFiles(hwnd, 1);
+        if windows::Win32::System::Ole::OleInitialize(None).is_err()
+            || windows::Win32::System::WinRT::RoInitialize(
+                windows::Win32::System::WinRT::RO_INIT_SINGLETHREADED,
+            )
+            .is_err()
+        {
             std::process::exit(3)
         }
         let mut app = App::new();
@@ -1236,6 +1296,16 @@ mod tests {
             app.menu.demo();
         }
         match std::env::var("ISLA_VIEW").unwrap_or_default().as_str() {
+            "files" => app.hub.demo(1),
+            "notes" => app.hub.demo(2),
+            "timer" => app.hub.demo(3),
+            "history" => {
+                app.hub.demo(4);
+                app.alerts
+                    .history
+                    .push_back(("12:42".into(), "Correo".into()));
+            }
+            "ai" => app.hub.demo(5),
             "example" => {
                 app.open = false;
                 app.anim = 0.;
