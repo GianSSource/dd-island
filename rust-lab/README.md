@@ -1,14 +1,14 @@
-# Isla Lab 0.6.0 · Reproductor experimental para Windows x64
+# Isla Lab 0.7.0 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra la versión 0.4 o 0.5 antes de abrir la 0.6.0. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.7.0. Comparten el identificador de instancia.
 
 ## Panel de herramientas
 
-Los seis botones superiores cambian el panel derecho sin interrumpir el reproductor.
+Los seis botones superiores cambian el panel derecho sin interrumpir el reproductor. El indicador se desliza entre pestañas y utiliza el color elegido para la onda.
 
 - **Rendimiento** muestra CPU, RAM y GPU.
 - **Archivos** acepta hasta 24 referencias temporales. Arrastra una fila a una carpeta para solicitar una copia. La equis quita la referencia. Al superar el límite se descarta la más antigua.
-- **Notas** muestra las cinco primeras líneas de los primeros 2 KiB de `%LOCALAPPDATA%\DDIslandLab\Notas.txt`. Edita en Bloc de notas y guarda en UTF-8. La vista se actualiza cada dos segundos mientras está abierta.
+- **Notas** muestra las cinco primeras líneas de los primeros 2 KiB de `%LOCALAPPDATA%\DDIslandLab\Notas.txt`. Pulsa **Editar nota** para abrir el editor de Isla. Admite texto UTF-8 de hasta 256 KiB. Guardar comprueba si el archivo cambió desde la apertura. Cancelar pide confirmación si hay cambios. La vista se actualiza cada dos segundos mientras está abierta.
 - **Pomodoro** ofrece enfoque de 25 minutos y descansos de 5 o 15. Cambiar de duración reinicia el contador. Funciona con la isla contraída. Al terminar muestra un aviso salvo en modo silencioso.
 - **Avisos** conserva en memoria los últimos 40 avisos detectados. Puede omitir avisos simultáneos. Se vacía al pulsar Limpiar, desactivar avisos o salir.
 - **Agentes** consulta registros locales al abrir el panel y cada minuto mientras está visible. Para Codex busca eventos de consumo en los últimos 2 MiB de hasta cuatro archivos recientes de sesiones. Muestra los tokens de la sesión encontrada y la cuota restante cuando hay límites vigentes. Las flechas permiten consultar presupuestos y consumos de otros siete agentes registrados por Isla en `HKCU\Software\DDIsland\UsageBook`. Una raya indica falta de datos. Lab no consulta servicios externos.

@@ -19,6 +19,7 @@ const TITLES: [&str; 6] = [
 #[derive(Default)]
 pub struct Hub {
     pub tab: usize,
+    slide: Option<(Instant, f32)>,
     pub ai: agents::Monitor,
     files: Vec<PathBuf>,
     page: usize,
@@ -58,6 +59,7 @@ impl Hub {
         }
     }
     pub fn select(&mut self, tab: usize) {
+        self.slide = Some((Instant::now(), self.position()));
         self.tab = tab;
         self.page = 0;
         self.error = false;
@@ -86,27 +88,11 @@ impl Hub {
             _ => self.error = true,
         }
     }
-    fn edit_note() -> Option<()> {
+    unsafe fn edit_note(hwnd: HWND) -> Option<()> {
         if std::env::args().any(|a| a == "--bench") {
             return None;
         }
-        let path = notes_path()?;
-        fs::create_dir_all(path.parent()?).ok()?;
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return None,
-            _ => {}
-        }
-        std::process::Command::new(
-            PathBuf::from(std::env::var_os("SystemRoot")?).join("System32/notepad.exe"),
-        )
-        .arg(path)
-        .spawn()
-        .ok()?;
-        Some(())
+        editor::open(hwnd, notes_path()?)
     }
     fn add(&mut self, path: PathBuf) {
         self.files.retain(|p| p != &path);
@@ -184,7 +170,27 @@ impl Hub {
         }
         changed
     }
-    pub unsafe fn tabs(&self, dc: HDC, active: bool, free: bool) {
+    fn position(&self) -> f32 {
+        let end = self.tab as f32;
+        let Some((start, x)) = self.slide else {
+            return end;
+        };
+        end + (x - end)
+            * (1. - start.elapsed().as_secs_f32() / 0.17)
+                .clamp(0., 1.)
+                .powi(3)
+    }
+    pub fn moving(&self) -> bool {
+        self.slide
+            .is_some_and(|(start, _)| start.elapsed().as_millis() < 170)
+    }
+    pub unsafe fn tabs(&self, dc: HDC, active: bool, free: bool, accent: u32) {
+        if active {
+            let x = 343 + (self.position() * 26.).round() as i32;
+            settings::rounded(dc, x - 12, 7, 24, 24, 16, 0x322b29);
+            settings::rounded(dc, x - 6, 30, 12, 3, 3, accent);
+        }
+
         if free && self.end.is_some() {
             label(dc, 170, 10, 14, PALE, &self.timer());
         }
@@ -193,9 +199,7 @@ impl Hub {
             .enumerate()
         {
             let x = 343 + i as i32 * 26;
-            if active && self.tab == i {
-                settings::rounded(dc, x - 12, 7, 24, 24, 16, 0x423a32);
-            }
+
             icon(dc, x, 19, 14, g);
         }
     }
@@ -290,7 +294,7 @@ impl Hub {
                     if self.error {
                         "Error al abrir notas"
                     } else {
-                        "Editar en Bloc de notas"
+                        "Editar nota"
                     },
                 );
             }
@@ -359,7 +363,7 @@ impl Hub {
                     }
                 }
             }
-            2 if y >= 175 => self.error = Self::edit_note().is_none(),
+            2 if y >= 175 => self.error = Self::edit_note(hwnd).is_none(),
             3 if (68..102).contains(&y) => {
                 let m = ((x - 343) / 76).clamp(0, 2) as usize;
                 if m != self.mode {

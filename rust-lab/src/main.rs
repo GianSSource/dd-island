@@ -2,6 +2,7 @@
 mod agents;
 mod alerts;
 mod dashboard;
+mod editor;
 mod gpu;
 mod hub;
 mod media;
@@ -443,6 +444,7 @@ impl App {
                 dc,
                 !self.settings.visible && !self.menu.visible,
                 notice.is_none(),
+                accent,
             );
             icon(dc, 295, 19, 13, 0xe70e);
             if let Some(n) = notice {
@@ -820,6 +822,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             DestroyWindow(hwnd);
             return 0;
         }
+        WM_CLOSE if editor::active() => {
+            editor::request_close();
+            if editor::active() {
+                return 0;
+            }
+            return DefWindowProcW(hwnd, msg, w, l);
+        }
         WM_DESTROY => {
             PostQuitMessage(0);
             return 0;
@@ -882,6 +891,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 app.menu.visible = false;
             }
             WM_RBUTTONUP => app.show_settings(hwnd),
+            WM_TIMER if w == 5 => {
+                if !app.hub.moving() {
+                    KillTimer(hwnd, 5);
+                }
+            }
             WM_TIMER if w == 4 => {
                 let refresh = app.alerts.poll(!app.placement.hidden)
                     | app.hub.tick(
@@ -995,6 +1009,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     app.settings.visible = false;
                     app.menu.visible = false;
                     app.hub.select(((x - 330) / 26) as usize);
+                    SetTimer(hwnd, 5, 16, None);
                 } else if app.anim == 1. && y < 31 && x >= 530 {
                     app.show_settings(hwnd);
                 } else if app.anim == 1. && y < 31 && x >= 487 {
@@ -1226,6 +1241,9 @@ fn main() {
         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         let mut msg = zeroed();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+            if editor::keyboard(&msg) {
+                continue;
+            }
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
