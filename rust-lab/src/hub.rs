@@ -175,14 +175,11 @@ impl Hub {
         let Some((start, x)) = self.slide else {
             return end;
         };
-        end + (x - end)
-            * (1. - start.elapsed().as_secs_f32() / 0.17)
-                .clamp(0., 1.)
-                .powi(3)
+        end + (x - end) * (1. - motion::elapsed(start) / 0.17).clamp(0., 1.).powi(3)
     }
     pub fn moving(&self) -> bool {
         self.slide
-            .is_some_and(|(start, _)| start.elapsed().as_millis() < 170)
+            .is_some_and(|(start, _)| motion::elapsed(start) < 0.17)
     }
     pub unsafe fn tabs(&self, dc: HDC, active: bool, free: bool, accent: u32) {
         if active {

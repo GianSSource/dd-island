@@ -6,6 +6,7 @@ mod editor;
 mod gpu;
 mod hub;
 mod motion;
+mod theme;
 const POINTER_LEAVE: u32 = 0x02a3;
 mod icons;
 mod media;
@@ -347,7 +348,8 @@ impl App {
         let delta = if self.anim != self.open as u8 as f32 && !motion::enabled() {
             1.
         } else {
-            now.duration_since(self.last).as_secs_f32() / if self.open { 0.32 } else { 0.22 }
+            now.duration_since(self.last).as_secs_f32() * motion::rate()
+                / if self.open { 0.32 } else { 0.22 }
         };
         self.last = now;
         self.anim = (self.anim + if self.open { delta } else { -delta }).clamp(0., 1.);
@@ -636,6 +638,7 @@ impl App {
         if let Some(progress) = strip {
             waveform::draw(pixels, &self.waves, progress, accent, t.seekable);
         }
+        prefs.paint_background(pixels, width, height, false);
         if a >= 0.5 {
             if !self.settings.visible && !self.menu.visible {
                 match self.hub.tab {
@@ -665,9 +668,7 @@ impl App {
                             if a == 1. {
                                 *dest = src;
                             } else if a > 0. {
-                                *dest = u32::from_le_bytes(
-                                    src.to_le_bytes().map(|v| (5. + a * (v as f32 - 5.)) as u8),
-                                );
+                                *dest = theme::composite(*dest, src, a);
                             }
                         }
                     }
@@ -685,10 +686,11 @@ impl App {
                     for x in 0..36i32 {
                         let a = settings::coverage(x, y, 36, 36, 18);
                         if a > 0. {
-                            pixels[((top + y) * width + left + x) as usize] = u32::from_le_bytes(
-                                art[((74 * y / 36) * 74 + x * 74 / 36) as usize]
-                                    .to_le_bytes()
-                                    .map(|v| (5. + a * (v as f32 - 5.)) as u8),
+                            let dest = &mut pixels[((top + y) * width + left + x) as usize];
+                            *dest = theme::composite(
+                                *dest,
+                                art[((74 * y / 36) * 74 + x * 74 / 36) as usize],
+                                a,
                             );
                         }
                     }
@@ -703,7 +705,9 @@ impl App {
             }
         }
         for pixel in pixels.iter_mut() {
-            *pixel = (*pixel & 0xffffff) | 0xfb000000;
+            if prefs.skin != 2 || *pixel >> 24 != prefs.opacity as u32 * 255 / 100 {
+                *pixel = (*pixel & 0xffffff) | 0xfb000000;
+            }
         }
         let r = 28;
         for y in 0..r {
@@ -818,6 +822,9 @@ impl App {
         GdiFlush();
         let pixels = std::slice::from_raw_parts_mut(s.bits, (FULL * TALL) as usize);
         waveform::draw(pixels, &self.waves, progress, accent, t.seekable);
+        self.settings
+            .options
+            .paint_background(pixels, FULL, TALL, true);
         let screen = GetDC(null_mut());
         self.present(hwnd, screen, s.dc, FULL, TALL);
         true
@@ -1424,9 +1431,18 @@ mod tests {
                     .as_ref()
                     .is_some_and(|n| n.pixels.is_some()));
             }
+            "design" | "custom" | "amoled" => {
+                app.settings.visible = true;
+                app.settings.page = 2;
+                app.settings.options.skin = match std::env::var("ISLA_VIEW").unwrap().as_str() {
+                    "custom" => 3,
+                    "amoled" => 1,
+                    _ => 2,
+                };
+            }
             "style" => {
                 app.settings.visible = true;
-                app.settings.more = true;
+                app.settings.page = 1;
                 app.settings.options.quiet = true;
             }
             "reading" => {

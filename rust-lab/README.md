@@ -1,6 +1,6 @@
-# Isla Lab 0.8.1 · Reproductor experimental para Windows x64
+# Isla Lab 0.8.2 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.8.1. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.8.2. Comparten el identificador de instancia.
 
 ## Estilo de Isla
 
@@ -23,7 +23,9 @@ Los seis botones superiores cambian el panel derecho sin interrumpir el reproduc
 
 ## Enfoque y estilo
 
-El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derecho permite activar No molestar o Lectura y salir. La pestaña **Enfoque y estilo** incluye los interruptores, la selección de color para la onda y tres tamaños (85 %, 100 % y 115 %).
+El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derecho permite activar No molestar o Lectura y salir. En **General** se eligen el anclaje, la visibilidad y el inicio con Windows. **Enfoque** incluye los interruptores y cuatro opciones de animación (Ninguna, Lenta, Normal y Rápida). Windows puede desactivar las transiciones.
+
+En **Diseño** se eligen el tema, el color de la onda y el tamaño (85 %, 100 % o 115 %). Clásico usa el fondo original y AMOLED usa negro puro. Cristal combina un degradado con opacidad de 75 %, 90 % o 100 %. Personal abre el selector de Windows al pulsar **Elegir color de fondo**. Isla oscurece los colores brillantes para mantener el contraste. Se conservan las preferencias de las versiones anteriores.
 
 - **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Ambos ajustes son locales. No modifican los avisos de Windows ni la temperatura de la pantalla.
 - **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. El historial conserva solo la hora de detección y el nombre de la aplicación. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.

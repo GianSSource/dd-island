@@ -1,5 +1,18 @@
 use super::*;
+thread_local! {static SPEED:Cell<usize>=const{Cell::new(2)};}
+pub fn set_speed(value: usize) {
+    SPEED.set(value.min(3));
+}
+pub fn rate() -> f32 {
+    [1., 1. / 1.4, 1., 1. / 0.68][SPEED.get()]
+}
+pub fn elapsed(start: Instant) -> f32 {
+    start.elapsed().as_secs_f32() * rate()
+}
 pub fn enabled() -> bool {
+    if SPEED.get() == 0 {
+        return false;
+    }
     let mut on = 1i32;
     unsafe {
         SystemParametersInfoW(
@@ -30,17 +43,15 @@ pub struct Feedback {
 }
 impl Feedback {
     pub fn moving(&self) -> bool {
-        self.since.is_some_and(|t| t.elapsed().as_millis() < 120)
-            || self
-                .toggle
-                .is_some_and(|(_, _, t)| t.elapsed().as_millis() < 165)
+        self.since.is_some_and(|t| elapsed(t) < 0.12)
+            || self.toggle.is_some_and(|(_, _, t)| elapsed(t) < 0.165)
     }
     pub fn switch(&self, more: bool, i: usize, on: bool) -> f32 {
         let k = self
             .toggle
             .filter(|(page, row, _)| *page == more && *row == i)
             .map_or(1., |(_, _, t)| {
-                1. - (1. - t.elapsed().as_secs_f32() / 0.165).max(0.).powi(3)
+                1. - (1. - elapsed(t) / 0.165).max(0.).powi(3)
             });
         if on {
             k
@@ -50,9 +61,7 @@ impl Feedback {
     }
     pub unsafe fn draw(&self, dc: HDC) {
         if let Some((x, y, w)) = self.hover {
-            let t = self
-                .since
-                .map_or(1., |s| (s.elapsed().as_secs_f32() / 0.12).min(1.));
+            let t = self.since.map_or(1., |s| (elapsed(s) / 0.12).min(1.));
             let h = if w > 50 { 24 } else { w };
             let inset = (3. * (1. - t).powi(3)).round() as i32;
             settings::rounded(
@@ -100,10 +109,10 @@ impl App {
             }
         }
         if self.settings.visible && (342..570).contains(&x) {
-            if self.settings.more && (61..=137).contains(&y) {
+            if self.settings.page == 1 && (61..=137).contains(&y) {
                 return Some((455, 74 + 26 * ((y - 61) / 26), 226));
             }
-            if !self.settings.more && (90..=179).contains(&y) {
+            if self.settings.page == 0 && (90..=179).contains(&y) {
                 return Some((455, 103 + 30 * ((y - 89) / 30).min(2), 226));
             }
             if y < 60 && x >= 534 {

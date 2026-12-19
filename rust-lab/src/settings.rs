@@ -79,6 +79,10 @@ pub struct Options {
     pub notifications: bool,
     pub tint: usize,
     pub size: usize,
+    pub skin: usize,
+    pub custom: u32,
+    pub speed: usize,
+    pub opacity: u8,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -88,6 +92,10 @@ impl Default for Options {
             notifications: false,
             tint: 0,
             size: 1,
+            skin: 0,
+            custom: 0x783a57,
+            speed: 2,
+            opacity: 90,
         }
     }
 }
@@ -109,6 +117,9 @@ impl Options {
         let Some(data) = Self::file().and_then(|file| std::fs::read_to_string(file).ok()) else {
             return Self::default();
         };
+        Self::parse(&data)
+    }
+    fn parse(data: &str) -> Self {
         let mut parts = data.trim().split(',');
         Self {
             quiet: parts.next() == Some("1"),
@@ -124,6 +135,26 @@ impl Options {
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(1)
                 .min(2),
+            skin: parts
+                .next()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| *n < 4)
+                .unwrap_or(0),
+            custom: parts
+                .next()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| *n <= 0xffffff)
+                .unwrap_or(0x783a57),
+            speed: parts
+                .next()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| *n < 4)
+                .unwrap_or(2),
+            opacity: parts
+                .next()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| [75, 90, 100].contains(n))
+                .unwrap_or(90),
         }
     }
     pub fn save(&self) {
@@ -134,19 +165,69 @@ impl Options {
             let _ = std::fs::write(
                 file,
                 format!(
-                    "{},{},{},{},{}",
+                    "{},{},{},{},{},{},{},{},{}",
                     self.quiet as u8,
                     self.reading as u8,
                     self.notifications as u8,
                     self.tint,
-                    self.size
+                    self.size,
+                    self.skin,
+                    self.custom,
+                    self.speed,
+                    self.opacity
                 ),
             );
         }
     }
 }
+unsafe fn choices(dc: HDC, y: i32, names: &[&str], selected: usize) {
+    for (i, title) in names.iter().enumerate() {
+        let x = 345 + i as i32 * 56;
+        let active = i == selected;
+        rounded(
+            dc,
+            x,
+            y,
+            53,
+            25,
+            15,
+            if active { 0x463e29 } else { 0x242020 },
+        );
+        label(
+            dc,
+            x + 26,
+            y + 4,
+            12,
+            if active { PALE } else { 0xffffff },
+            title,
+        );
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn previous_preferences() {
+        let old = Options::parse("1,0,1,3,2");
+        assert!(old.quiet && old.notifications && !old.reading);
+        assert_eq!(
+            (old.tint, old.size, old.skin, old.speed, old.opacity),
+            (3, 2, 0, 2, 90)
+        );
+        let new = Options::parse("0,1,0,4,0,3,12345,1,75");
+        assert_eq!(
+            (new.skin, new.custom, new.speed, new.opacity),
+            (3, 12345, 1, 75)
+        );
+    }
+    #[test]
+    fn invalid_theme_values() {
+        let o = Options::parse("0,0,0,0,1,75,4294967295,9,10");
+        assert_eq!((o.skin, o.speed, o.opacity), (0, 2, 90));
+    }
+}
 pub struct Settings {
-    pub more: bool,
+    pub page: usize,
     pub options: Options,
     pub visible: bool,
     startup: bool,
@@ -155,8 +236,12 @@ pub struct Settings {
 impl Settings {
     pub fn new() -> Self {
         Self {
-            more: false,
-            options: Options::load(),
+            page: 0,
+            options: {
+                let opts = Options::load();
+                motion::set_speed(opts.speed);
+                opts
+            },
             visible: false,
             startup: !cfg!(test) && registered(),
             error: false,
@@ -169,31 +254,24 @@ impl Settings {
         status: &str,
         feedback: &motion::Feedback,
     ) {
-        rounded(dc, 343, 35, 184, 25, 23, 0x201d1d);
-        rounded(
-            dc,
-            if self.more { 415 } else { 345 },
-            37,
-            if self.more { 110 } else { 70 },
-            21,
-            20,
-            0x413a36,
-        );
-        for (x, title, selected) in [
-            (380, "General", !self.more),
-            (470, "Enfoque y estilo", self.more),
-        ] {
+        rounded(dc, 343, 35, 190, 25, 23, 0x201d1d);
+        for (i, title) in ["General", "Enfoque", "Diseño"].iter().enumerate() {
+            let x = 345 + i as i32 * 62;
+            let active = self.page == i;
+            if active {
+                rounded(dc, x, 37, 62, 21, 20, 0x413a36);
+            }
             label(
                 dc,
-                x,
+                x + 31,
                 39,
                 12,
-                if selected { 0xffffff } else { 0xb9b4b4 },
+                if active { 0xffffff } else { 0xb9b4b4 },
                 title,
             );
         }
         icon(dc, 551, 48, 14, 0xe711);
-        if self.more {
+        if self.page == 1 {
             let pref = self.options;
             for (i, (name, on)) in [
                 ("No molestar", pref.quiet),
@@ -209,7 +287,7 @@ impl Settings {
                 rounded(dc, 527, y, 34, 18, 18, if on { 0xf48218 } else { 0x45403f });
                 rounded(
                     dc,
-                    529 + (16. * feedback.switch(self.more, i, on)).round() as i32,
+                    529 + (16. * feedback.switch(self.page == 1, i, on)).round() as i32,
                     y + 2,
                     14,
                     14,
@@ -232,7 +310,79 @@ impl Settings {
                     "Solo nombre e icono"
                 },
             );
-            text(dc, 347, 161, 68, 12, 0xece7e7, "Color");
+            text(dc, 347, 160, 216, 12, 0xbeb4b4, "Animaciones");
+            choices(
+                dc,
+                182,
+                &["Ninguna", "Lenta", "Normal", "Rápida"],
+                pref.speed,
+            );
+            return;
+        }
+        if self.page == 2 {
+            let pref = self.options;
+            for (i, title) in ["Clásico", "AMOLED", "Cristal", "Personal"]
+                .iter()
+                .enumerate()
+            {
+                let x = 345 + 56 * i as i32;
+                let active = pref.skin == i;
+                rounded(dc, x, 66, 53, 51, 18, if active { PALE } else { 0x413a36 });
+                rounded(dc, x + 1, 67, 51, 49, 17, 0x201d1d);
+                let mut sample = pref;
+                sample.skin = i;
+                rounded(dc, x + 5, 71, 43, 22, 12, sample.swatch());
+                if active {
+                    icon(dc, x + 26, 82, 14, 0xe73e);
+                }
+                label(
+                    dc,
+                    x + 26,
+                    96,
+                    11,
+                    if active { PALE } else { 0xffffff },
+                    title,
+                );
+            }
+            match pref.skin {
+                2 => {
+                    text(dc, 347, 127, 72, 12, 0xded9d7, "Opacidad");
+                    for (i, v) in [75, 90, 100].iter().enumerate() {
+                        let x = 422 + 48 * i as i32;
+                        rounded(
+                            dc,
+                            x,
+                            124,
+                            44,
+                            22,
+                            14,
+                            if *v == pref.opacity {
+                                0x463e29
+                            } else {
+                                0x242020
+                            },
+                        );
+                        label(dc, x + 22, 127, 12, 0xffffff, &format!("{v}%"));
+                    }
+                }
+                3 => {
+                    rounded(dc, 345, 124, 219, 23, 15, 0x242020);
+                    label(dc, 455, 127, 12, PALE, "Elegir color de fondo…");
+                }
+                _ => label(
+                    dc,
+                    455,
+                    128,
+                    12,
+                    0xc5bdbd,
+                    if pref.skin == 0 {
+                        "Fondo original de Isla"
+                    } else {
+                        "Negro puro"
+                    },
+                ),
+            }
+            text(dc, 347, 161, 68, 12, 0xece7e7, "Onda");
             for (i, c) in COLORS.iter().enumerate() {
                 let x = 419 + i as i32 * 29;
                 if i == pref.tint {
@@ -303,7 +453,7 @@ impl Settings {
             rounded(dc, 527, y, 34, 18, 18, if on { 0xf48218 } else { 0x45403f });
             rounded(
                 dc,
-                529 + (16. * feedback.switch(self.more, i, on)).round() as i32,
+                529 + (16. * feedback.switch(self.page == 1, i, on)).round() as i32,
                 y + 2,
                 14,
                 14,
@@ -323,7 +473,7 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.8.1"
+                "Rust Lab  0.8.2"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");
@@ -406,28 +556,56 @@ impl App {
         if x < 342 || x >= 570 {
             return;
         }
-        let row = match (self.settings.more, y) {
-            (true, 61..=137) => Some(((y - 61) / 26) as usize),
-            (false, 90..=118) => Some(0),
-            (false, 119..=148) => Some(1),
-            (false, 149..=179) => Some(2),
+        let row = match (self.settings.page, y) {
+            (1, 61..=137) => Some(((y - 61) / 26) as usize),
+            (0, 90..=118) => Some(0),
+            (0, 119..=148) => Some(1),
+            (0, 149..=179) => Some(2),
             _ => None,
         };
         if let Some(i) = row.filter(|_| motion::enabled()) {
-            self.feedback.toggle = Some((self.settings.more, i, Instant::now()));
+            self.feedback.toggle = Some((self.settings.page == 1, i, Instant::now()));
             SetTimer(hwnd, 5, 16, None);
         }
         match y {
             31..=59 if x >= 534 => self.settings.visible = false,
-            31..=59 => self.settings.more = x >= 414,
-            _ if self.settings.more => {
+            31..=59 => {
+                self.settings.page = ((x - 345) / 62).clamp(0, 2) as usize;
+                self.feedback = Default::default();
+                return;
+            }
+            _ if self.settings.page == 2 => {
+                let opts = &mut self.settings.options;
+                match y {
+                    65..=118 if (345..569).contains(&x) => opts.skin = ((x - 345) / 56) as usize,
+                    123..=148 if opts.skin == 2 && (422..566).contains(&x) => {
+                        opts.opacity = [75, 90, 100][((x - 422) / 48) as usize]
+                    }
+                    123..=148 if opts.skin == 3 => {
+                        if let Some(value) = theme::pick(hwnd, opts.custom) {
+                            opts.custom = value
+                        } else {
+                            return;
+                        }
+                    }
+                    156..=181 if (414..559).contains(&x) => opts.tint = ((x - 414) / 29) as usize,
+                    185..=212 if (345..567).contains(&x) => opts.size = ((x - 345) / 74) as usize,
+                    _ => return,
+                }
+                opts.save();
+                return;
+            }
+            _ if self.settings.page == 1 => {
                 let opts = &mut self.settings.options;
                 match y {
                     61..=86 => opts.quiet = !opts.quiet,
                     87..=112 => opts.reading = !opts.reading,
                     113..=137 => opts.notifications = !opts.notifications,
-                    156..=181 if (414..559).contains(&x) => opts.tint = ((x - 414) / 29) as usize,
-                    185..=212 if (345..567).contains(&x) => opts.size = ((x - 345) / 74) as usize,
+                    180..=210 if (345..569).contains(&x) => {
+                        opts.speed = ((x - 345) / 56) as usize;
+                        motion::set_speed(opts.speed);
+                        self.feedback = Default::default();
+                    }
                     _ => return,
                 }
                 if y <= 137 {

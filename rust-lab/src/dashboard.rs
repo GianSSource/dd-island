@@ -42,9 +42,8 @@ impl Dashboard {
                             } else {
                                 0.
                             });
-                        let mix = |c: u8| (5. + (c as f32 - 5.) * alpha) as u8;
-                        frame[(yy * width + x) as usize] =
-                            u32::from_le_bytes([mix(b), mix(g), mix(r), 0]);
+                        let dst = &mut frame[(yy * width + x) as usize];
+                        *dst = theme::composite(*dst, u32::from_le_bytes([b, g, r, 255]), alpha);
                     }
                 }
             }

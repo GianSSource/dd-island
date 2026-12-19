@@ -1,6 +1,6 @@
 [package]
 name = "isla-lab"
-version = "0.8.1"
+version = "0.8.2"
 edition = "2021"
 publish = false
 
@@ -16,7 +16,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg","png"] 
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader",
     "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Performance", "Win32_Security", "Win32_System_Registry","Win32_System_Time",
-    "Win32_Storage_FileSystem", "Win32_UI_Controls","Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"
+    "Win32_Storage_FileSystem", "Win32_UI_Controls_Dialogs","Win32_UI_Controls","Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"
 ] }
 
 [profile.release]
