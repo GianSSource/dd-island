@@ -8,7 +8,7 @@ use std::{
 };
 use windows_sys::{core::w, Win32::System::Performance::*};
 
-struct Query(isize, isize);
+pub(crate) struct Query(isize, isize);
 impl Drop for Query {
     fn drop(&mut self) {
         unsafe {
@@ -32,7 +32,7 @@ fn busiest<'a>(rows: impl Iterator<Item = (&'a str, f64)>) -> Option<u32> {
         .map(|v| v.min(100.).round() as u32)
 }
 impl Query {
-    unsafe fn new() -> Option<Self> {
+    pub(crate) unsafe fn new() -> Option<Self> {
         let mut h = 0;
         if PdhOpenQueryW(null(), 0, &mut h) != 0 {
             return None;
@@ -50,7 +50,7 @@ impl Query {
         PdhCollectQueryData(h);
         Some(q)
     }
-    unsafe fn sample(&self) -> Option<u32> {
+    pub(crate) unsafe fn sample(&self) -> Option<u32> {
         if PdhCollectQueryData(self.0) != 0 {
             return None;
         }

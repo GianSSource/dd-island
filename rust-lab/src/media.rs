@@ -1,60 +1,16 @@
 use std::{
-    ptr::null,
     sync::{mpsc, Arc, Mutex},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use windows::{
-    core::Result,
-    Media::Control::*,
-    Storage::Streams::DataReader,
-    Win32::{
-        Media::Audio::{Endpoints::*, *},
-        System::{Com::*, WinRT::*},
-    },
+    core::Result, Media::Control::*, Storage::Streams::DataReader, Win32::System::WinRT::*,
 };
 type Manager = GlobalSystemMediaTransportControlsSessionManager;
 type Session = GlobalSystemMediaTransportControlsSession;
 type Metadata = GlobalSystemMediaTransportControlsSessionMediaProperties;
 const SECOND: f64 = 10_000_000.0;
 
-pub struct Sound {
-    volume: IAudioEndpointVolume,
-    meter: IAudioMeterInformation,
-}
-impl Sound {
-    pub fn connect() -> Result<Self> {
-        unsafe {
-            let catalog: IMMDeviceEnumerator =
-                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-            let device = catalog.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
-            Ok(Self {
-                volume: device.Activate(CLSCTX_ALL, None)?,
-                meter: device.Activate(CLSCTX_ALL, None)?,
-            })
-        }
-    }
-    pub fn level(&self) -> Option<f32> {
-        unsafe { self.volume.GetMasterVolumeLevelScalar().ok() }
-    }
-    pub fn muted(&self) -> bool {
-        unsafe { self.volume.GetMute().is_ok_and(|x| x.as_bool()) }
-    }
-    pub fn toggle(&self) {
-        unsafe {
-            let _ = self.volume.SetMute(!self.muted(), null());
-        }
-    }
-    pub fn set(&self, n: f32) {
-        unsafe {
-            let _ = self
-                .volume
-                .SetMasterVolumeLevelScalar(n.clamp(0., 1.), null());
-        }
-    }
-    pub fn peak(&self) -> f32 {
-        unsafe { self.meter.GetPeakValue().unwrap_or_default().clamp(0., 1.) }
-    }
-}
+pub use super::sound::Sound;
 pub fn init() -> bool {
     unsafe { RoInitialize(RO_INIT_MULTITHREADED).is_ok() }
 }

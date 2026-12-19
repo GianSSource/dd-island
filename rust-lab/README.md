@@ -2,6 +2,14 @@
 
 La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.9.0. Comparten el identificador de instancia.
 
+## Edición híbrida con la interfaz original
+
+Para reproducir la apariencia de Isla 2.4, ejecuta `./build-wpf.ps1 -Verify` desde esta carpeta en Windows x64 con Rust, PowerShell y el entorno de compilación del proyecto original. La salida predeterminada está en `target/isla-wpf`. Mantén juntos `Isla-WPF.exe`, `isla_core.dll` y las dos licencias. Cierra la instancia anterior desde la bandeja antes de abrir el ejecutable. No se reemplaza `Isla.exe`.
+
+La edición híbrida comparte el XAML, el código de interfaz y las preferencias de Isla en C#. Usa Rust para el volumen principal, el medidor de audio, la paleta de la portada y las métricas de CPU, RAM y GPU. La gestión de sesiones, los widgets y las demás integraciones siguen en C#. El inicio automático utiliza la misma entrada que Isla original. No se importan preferencias o notas desde el prototipo GDI. El binario ligero se sigue compilando con `cargo build --release --bin isla-lab`.
+
+Con `-Verify` se compilan dos ejecutables de comprobación, uno con los servicios originales y otro con Rust. Se compara el contenido binario de 23 PNG a 96 ppp con entradas controladas y animaciones desactivadas. La prueba cubre las ocho secciones de configuración, los ocho widgets y siete estados adicionales. No cubre datos en vivo, todos los niveles de escala ni las transiciones en movimiento. Los ejecutables de comprobación admiten `--measure` para abrir una ventana de rendimiento temporal durante nueve segundos, sin bandeja ni los servicios completos de la aplicación.
+
 ## Estilo de Isla
 
 El reproductor y la barra superior reutilizan los trazados de la versión en C# de [Lucide.xml](../Lucide.xml) con su [licencia](../LICENSE-Lucide.txt). El archivo `src/lucide.alpha` contiene las máscaras de cobertura y se incluye en el ejecutable. Para regenerarlo tras editar los iconos ejecuta `./generate-icons.ps1` en PowerShell para Windows con WPF. La aplicación de Rust no requiere WPF al ejecutarse.

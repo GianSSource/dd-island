@@ -235,16 +235,33 @@ partial class Isla {
         }
     }
     [STAThread] static int Main(string[] args) {
+#if VISUAL_CHECK
+        return new Isla().VisualCheck(args[0]);
+#else
+#if RUST_CORE
+        if(!System.IO.File.Exists(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"isla_core.dll"))){
+            MessageBox.Show("Coloca isla_core.dll junto al ejecutable de Isla.","Isla");return 3;
+        }
+#endif
         bool test=args.Length>0 && args[0]=="--test";
         bool first;
         using(var mutex=new System.Threading.Mutex(true,"IslaDesktopGian"+(test?"Test":""),out first)) {
             if(!first) return 0;
+#if RUST_CORE
+            using(var lab=new System.Threading.Mutex(true,@"Local\DDIslandRustLab04",out first)){
+            if(!first) return 0;
+#endif
             try {return new Isla().Run(test);}
             catch(Exception ex) {
                 if(test) System.IO.File.WriteAllText("test-error.txt",ex.ToString());
                 else MessageBox.Show(ex.Message,"Isla");
                 return 2;
             }
+#if RUST_CORE
+            finally {NativeCore.isla_audio(5,0);NativeCore.isla_release_stats();}
+            }
+#endif
         }
+#endif
     }
 }

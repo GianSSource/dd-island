@@ -41,10 +41,15 @@ class OutputAudio {
     }
     static object Create(string id) {return Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid(id)));}
     Devices devices;
+#if !RUST_CORE
     Meter meter;
     Volume volume;
+#endif
     string current;
     public void Connect() {
+#if RUST_CORE
+        NativeCore.isla_audio(0,0);
+#else
         try {
             if(devices==null) devices=(Devices)Create("BCDE0395-E52F-467C-8E3D-C4579291692E");
             Device d; devices.Default(0,1,out d);
@@ -58,6 +63,7 @@ class OutputAudio {
             iid=typeof(Meter).GUID;
             d.Activate(ref iid,23,IntPtr.Zero,out v); meter=(Meter)v;
         } catch(COMException) {current=null;volume=null;meter=null;}
+#endif
     }
     public static bool? MicMuted() {
         Devices catalog=null;Device input=null;object endpoint=null;
@@ -75,6 +81,14 @@ class OutputAudio {
             if(catalog!=null) Marshal.ReleaseComObject(catalog);
         }
     }
+#if RUST_CORE
+    public float Peak() {return Math.Max(0,NativeCore.isla_audio(4,0));}
+    public double Level {
+        get{return NativeCore.isla_audio(1,0);}
+        set{NativeCore.isla_audio(2,(float)value);}
+    }
+    public bool Muted {get{return NativeCore.isla_audio(3,0)>0;}}
+#else
     public float Peak() {
         float level=0;
         try {if(meter!=null) meter.Peak(out level);} catch(COMException){meter=null;}
@@ -91,8 +105,14 @@ class OutputAudio {
             return muted;
         }
     }
+#endif
     public void Populate(ItemsControl menu) {
         Connect();
+#if RUST_CORE
+        if(devices==null) devices=(Devices)Create("BCDE0395-E52F-467C-8E3D-C4579291692E");
+        Device active; devices.Default(0,1,out active);
+        active.Id(out current);
+#endif
         Collection list; devices.List(0,1,out list);
         uint count; list.Count(out count);
         for(uint i=0;i<count;i++) {

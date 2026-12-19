@@ -101,12 +101,17 @@ partial class Isla {
         int stride=pixels.PixelWidth*4;
         byte[] data=new byte[stride*pixels.PixelHeight];
         pixels.CopyPixels(data,stride,0);
+#if RUST_CORE
+        int rgb=NativeCore.isla_palette(data,data.Length);
+        if(rgb>=0) albumAccent=new SolidColorBrush(Color.FromRgb((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb));
+#else
         double r=0,g=0,b=0,sum=0;
         for(int i=0;i<data.Length;i+=4) {
             double weight=(1+Math.Max(data[i],Math.Max(data[i+1],data[i+2]))-Math.Min(data[i],Math.Min(data[i+1],data[i+2])))*data[i+3];
             r+=data[i+2]*weight;g+=data[i+1]*weight;b+=data[i]*weight;sum+=weight;
         }
         if(sum>0) albumAccent=new SolidColorBrush(Color.FromRgb((byte)(110+145*r/(255*sum)),(byte)(110+145*g/(255*sum)),(byte)(110+145*b/(255*sum))));
+#endif
         Accent(theme);
     }
     string SourceName(Session s) {

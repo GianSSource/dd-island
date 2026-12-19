@@ -9,7 +9,11 @@ using Microsoft.Win32;
 using Windows.Media.Control;
 
 partial class Isla {
+#if VISUAL_CHECK
+    static readonly string settings=@"HKEY_CURRENT_USER\Software\IslaFixture-"+Guid.NewGuid().ToString("N");
+#else
     const string settings = @"HKEY_CURRENT_USER\Software\DDIsland";
+#endif
     const string startup = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
     int alignment=1, poll;
     bool hasTrack, busy;

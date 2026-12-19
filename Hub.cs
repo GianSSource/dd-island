@@ -111,6 +111,11 @@ partial class Isla {
         finally {button.IsEnabled=true;}
     }
     static double[] Stats() {
+#if RUST_CORE
+        var metrics=new double[]{-1,-1,-1};
+        NativeCore.isla_stats(metrics);
+        return metrics;
+#else
         double[] result={-1,-1,-1};
         string[] queries={"SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor WHERE Name='_Total'",
             "SELECT TotalVisibleMemorySize,FreePhysicalMemory FROM Win32_OperatingSystem",
@@ -133,6 +138,7 @@ partial class Isla {
             }
         } catch(ManagementException) {} catch(UnauthorizedAccessException) {}
         return result;
+#endif
     }
     sealed class StatRing : StackPanel {
         const double size=66,stroke=5;
@@ -186,6 +192,9 @@ partial class Isla {
         timer.Tick+=delegate {refresh();};
         view.IsVisibleChanged+=delegate {if(view.IsVisible){refresh();timer.Start();}else timer.Stop();};
         window.Closed+=delegate {timer.Stop();};
+#if RUST_CORE
+        view.IsVisibleChanged+=delegate {if(!view.IsVisible) NativeCore.isla_release_stats();};
+#endif
     }
     void TestHub() {
         int old=duration;double left=remaining;

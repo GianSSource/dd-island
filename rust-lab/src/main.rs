@@ -13,6 +13,7 @@ const POINTER_LEAVE: u32 = 0x02a3;
 mod icons;
 mod media;
 mod menu;
+mod sound;
 mod tray;
 mod vector;
 mod waveform;
