@@ -5,6 +5,7 @@ mod dashboard;
 mod editor;
 mod gpu;
 mod hub;
+mod icons;
 mod media;
 mod menu;
 mod tray;
@@ -72,7 +73,26 @@ unsafe fn sample() {
     SAMPLE.set(s);
 }
 unsafe fn label(dc: HDC, x: i32, y: i32, size: i32, color: u32, text: &str) {
-    let font = CreateFontW(-size, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, w!("Segoe UI"));
+    let font = CreateFontW(
+        -size,
+        0,
+        0,
+        0,
+        400,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        4,
+        0,
+        if size >= 14 {
+            w!("Segoe UI Semibold")
+        } else {
+            w!("Segoe UI")
+        },
+    );
     let old = SelectObject(dc, font);
     SetTextColor(dc, color);
     let chars: Vec<u16> = text.encode_utf16().collect();
@@ -80,19 +100,7 @@ unsafe fn label(dc: HDC, x: i32, y: i32, size: i32, color: u32, text: &str) {
     SelectObject(dc, old);
     DeleteObject(font);
 }
-unsafe fn ring(dc: HDC, x: i32, name: &str, value: Option<u32>, color: u32) {
-    let radius = if x > WIDTH { 31 } else { 21 };
-    for (n, c) in [(100, 0x403732), (value.unwrap_or(0), color)] {
-        if n == 0 {
-            continue;
-        }
-        let pen = CreatePen(PS_SOLID, if radius > 21 { 5 } else { 3 }, c);
-        let old = SelectObject(dc, pen);
-        MoveToEx(dc, x, 30 - radius, null_mut());
-        AngleArc(dc, x, 30, radius as u32, 90.0, -3.6 * n as f32);
-        SelectObject(dc, old);
-        DeleteObject(pen);
-    }
+unsafe fn ring(dc: HDC, x: i32, name: &str, value: Option<u32>) {
     label(dc, x, 15, 10, 0xcac4c1, name);
     label(
         dc,
@@ -105,6 +113,9 @@ unsafe fn ring(dc: HDC, x: i32, name: &str, value: Option<u32>, color: u32) {
 }
 
 unsafe fn icon(dc: HDC, x: i32, y: i32, size: i32, code: u16) {
+    if icons::draw(dc, x, y, size, code) {
+        return;
+    }
     let f = CreateFontW(
         -size,
         0,
@@ -131,7 +142,26 @@ unsafe fn text(dc: HDC, x: i32, y: i32, width: i32, size: i32, color: u32, value
     if value.is_empty() {
         return;
     }
-    let font = CreateFontW(-size, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 4, 0, w!("Segoe UI"));
+    let font = CreateFontW(
+        -size,
+        0,
+        0,
+        0,
+        400,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        4,
+        0,
+        if size >= 14 {
+            w!("Segoe UI Semibold")
+        } else {
+            w!("Segoe UI")
+        },
+    );
     let old = SelectObject(dc, font);
     SetTextAlign(dc, TA_LEFT);
     SetTextColor(dc, color);
@@ -372,7 +402,7 @@ impl App {
             return;
         };
         let (dc, bits) = (surface.dc, surface.bits);
-        bar(dc, 0, 0, width, height, 0x0c0909);
+        bar(dc, 0, 0, width, height, 0x060505);
         SetBkMode(dc, TRANSPARENT as i32);
         SetTextAlign(dc, TA_CENTER);
         let time = {
@@ -431,11 +461,11 @@ impl App {
             } else {
                 label(dc, 47, 9, 21, 0xffffff, &time);
                 label(dc, 47, 35, 10, PALE, "ISLA LAB");
-                ring(dc, 112, "CPU", stats.cpu, PALE);
-                ring(dc, 168, "RAM", stats.ram, 0xffaeba);
+                ring(dc, 112, "CPU", stats.cpu);
+                ring(dc, 168, "RAM", stats.ram);
             }
             for (x, i) in [(223, 0xe892), (265, play), (307, 0xe893)] {
-                icon(dc, x, 30, 18, i);
+                icon(dc, x, 30, if x == 265 { 23 } else { 18 }, i);
             }
         } else {
             SetViewportOrgEx(dc, (width - FULL) / 2, (height - TALL) / 2, null_mut());
@@ -446,7 +476,7 @@ impl App {
                 notice.is_none(),
                 accent,
             );
-            icon(dc, 295, 19, 13, 0xe70e);
+            icon(dc, 295, 19, 16, 0xe70e);
             if let Some(n) = notice {
                 n.draw(dc, true);
             }
@@ -464,10 +494,13 @@ impl App {
                     0xe718
                 },
             );
-            icon(dc, 551, 19, 16, 0xe713);
+            icon(dc, 551, 19, 18, 0xe713);
             bar(dc, 326, 46, 1, 155, 0x302d2d);
 
-            icon(dc, 59, 80, 30, 0xe8d6);
+            if t.cover.is_none() {
+                settings::rounded(dc, 22, 43, 74, 74, 30, 0x302525);
+                icon(dc, 59, 80, 28, 0xe8d6);
+            }
             text(
                 dc,
                 110,
@@ -481,7 +514,7 @@ impl App {
                     &t.title
                 },
             );
-            text(dc, 110, 82, 198, 14, 0xc5bbbb, &t.artist);
+            text(dc, 110, 82, 198, 14, 0xc4baba, &t.artist);
             let pos = self
                 .drag
                 .as_ref()
@@ -537,7 +570,7 @@ impl App {
                 (219, 0xe893),
                 (277, 0xe7f5),
             ] {
-                icon(dc, x, 188, if x == 162 { 27 } else { 18 }, i);
+                icon(dc, x, 188, if x == 162 { 29 } else { 21 }, i);
             }
             if self.settings.visible {
                 self.settings.draw(dc, &self.placement, self.alerts.status);
@@ -576,6 +609,9 @@ impl App {
         SetViewportOrgEx(dc, 0, 0, null_mut());
         GdiFlush();
         let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (width * height) as usize);
+        if a == 0. && !side && !has_media && !prefs.reading && notice.is_none() {
+            dashboard::Dashboard::compact(pixels, width, height, stats);
+        }
         if let Some(progress) = strip {
             waveform::draw(pixels, &self.waves, progress, accent, t.seekable);
         }
@@ -598,12 +634,20 @@ impl App {
                         if self.flyout && (2..49).contains(&x) {
                             continue;
                         }
-                        let dx = (x - 37).abs().saturating_sub(23).max(0);
-                        let dy = (y - 37).abs().saturating_sub(23).max(0);
+
                         let xx = 22 + x + (width - FULL) / 2;
                         let yy = 43 + y + (height - TALL) / 2;
-                        if dx * dx + dy * dy <= 196 && xx >= 0 && yy >= 0 {
-                            pixels[(yy * width + xx) as usize] = art[(74 * y + x) as usize];
+                        if (0..width).contains(&xx) && (0..height).contains(&yy) {
+                            let a = settings::coverage(x, y, 74, 74, 30);
+                            let src = art[(74 * y + x) as usize];
+                            let dest = &mut pixels[(yy * width + xx) as usize];
+                            if a == 1. {
+                                *dest = src;
+                            } else if a > 0. {
+                                *dest = u32::from_le_bytes(
+                                    src.to_le_bytes().map(|v| (5. + a * (v as f32 - 5.)) as u8),
+                                );
+                            }
                         }
                     }
                 }
@@ -618,11 +662,13 @@ impl App {
                 };
                 for y in 0..36i32 {
                     for x in 0..36i32 {
-                        let dx = ((x - 18).abs() - 9).max(0);
-                        let dy = ((y - 18).abs() - 9).max(0);
-                        if dx * dx + dy * dy <= 81 {
-                            pixels[((top + y) * width + left + x) as usize] =
-                                art[((74 * y / 36) * 74 + x * 74 / 36) as usize];
+                        let a = settings::coverage(x, y, 36, 36, 18);
+                        if a > 0. {
+                            pixels[((top + y) * width + left + x) as usize] = u32::from_le_bytes(
+                                art[((74 * y / 36) * 74 + x * 74 / 36) as usize]
+                                    .to_le_bytes()
+                                    .map(|v| (5. + a * (v as f32 - 5.)) as u8),
+                            );
                         }
                     }
                 }
@@ -1314,6 +1360,19 @@ mod tests {
             app.menu.demo();
         }
         match std::env::var("ISLA_VIEW").unwrap_or_default().as_str() {
+            "idle" => {
+                app.open = false;
+                app.anim = 0.;
+                app.track = Default::default();
+            }
+            "plain" => {
+                let t = std::sync::Arc::make_mut(&mut app.track);
+                t.cover = None;
+                t.title = "Somebody Else".into();
+                t.artist = "The 1975".into();
+                t.playing = false;
+                t.accent = 0xf5f3f1;
+            }
             "files" => app.hub.demo(1),
             "notes" => app.hub.demo(2),
             "timer" => app.hub.demo(3),

@@ -293,13 +293,67 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.7.0"
+                "Rust Lab  0.8.0"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");
     }
 }
+// Bounded cache of premultiplied rounded rectangles, shared by switches and cards.
+type TileKey = (i32, i32, i32, u32);
+thread_local! {static TILES:RefCell<Vec<(TileKey,Surface)>>=const{RefCell::new(Vec::new())};}
+pub fn coverage(x: i32, y: i32, w: i32, h: i32, d: i32) -> f32 {
+    let r = d.min(w).min(h) as f32 * 0.5;
+    let dx = (r - x.min(w - 1 - x) as f32 - 0.5).max(0.);
+    let dy = (r - y.min(h - 1 - y) as f32 - 0.5).max(0.);
+    (r + 0.5 - (dx * dx + dy * dy).sqrt()).clamp(0., 1.)
+}
 pub unsafe fn rounded(dc: HDC, x: i32, y: i32, width: i32, height: i32, d: i32, color: u32) {
+    if width <= 0 || height <= 0 {
+        return;
+    }
+    let key = (width, height, d, color);
+    if TILES.with_borrow_mut(|tiles| {
+        if !tiles.iter().any(|(k, _)| *k == key) {
+            let Some(s) = Surface::new(dc, width, height) else {
+                return false;
+            };
+            let [r, g, b, _] = color.to_le_bytes();
+            for j in 0..height {
+                for i in 0..width {
+                    let a = coverage(i, j, width, height, d);
+                    let mix = |v: u8| (a * v as f32).round() as u8;
+                    *s.bits.add((j * width + i) as usize) =
+                        u32::from_le_bytes([mix(b), mix(g), mix(r), mix(255)]);
+                }
+            }
+            if tiles.len() >= 48 {
+                tiles.remove(0);
+            }
+            tiles.push((key, s));
+        }
+        let s = &tiles.iter().find(|(k, _)| *k == key).unwrap().1;
+        GdiAlphaBlend(
+            dc,
+            x,
+            y,
+            width,
+            height,
+            s.dc,
+            0,
+            0,
+            width,
+            height,
+            BLENDFUNCTION {
+                BlendOp: 0,
+                BlendFlags: 0,
+                SourceConstantAlpha: 255,
+                AlphaFormat: 1,
+            },
+        ) != 0
+    }) {
+        return;
+    }
     let b = SelectObject(dc, GetStockObject(DC_BRUSH));
     let p = SelectObject(dc, GetStockObject(NULL_PEN));
     SetDCBrushColor(dc, color);

@@ -1,7 +1,7 @@
 //! Draw 50 rounded bars directly into the existing top-down BGRA surface.
 //! Only the 207 x 28 strip is touched. All coordinates are logical pixels.
 use super::FULL;
-const BG: u32 = 0xfb09090c;
+const BG: u32 = 0xfb050506;
 fn ink(color: u32) -> u32 {
     let [r, g, b, _] = color.to_le_bytes();
     u32::from_le_bytes([b, g, r, 251])
@@ -27,7 +27,7 @@ pub fn draw(frame: &mut [u32], bars: &[f32; 50], progress: f64, accent: u32, see
         row[59..266].fill(BG);
     }
     let played = ink(accent);
-    let track = ink(0x5e5656);
+    let track = ink(0x504e4d);
     let end = progress.clamp(0., 1.) * 200.;
     for (i, v) in bars.iter().enumerate() {
         let h = 2 + (v.clamp(0., 1.) * 10.).round() as usize;

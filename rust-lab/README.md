@@ -1,6 +1,10 @@
-# Isla Lab 0.7.0 · Reproductor experimental para Windows x64
+# Isla Lab 0.8.0 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.7.0. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.8.0. Comparten el identificador de instancia.
+
+## Estilo de Isla
+
+El reproductor y la barra superior reutilizan los trazados de la versión en C# de [Lucide.xml](../Lucide.xml) con su [licencia](../LICENSE-Lucide.txt). El archivo `src/lucide.alpha` contiene las máscaras de cobertura y se incluye en el ejecutable. Para regenerarlo tras editar los iconos ejecuta `./generate-icons.ps1` en PowerShell para Windows con WPF. La aplicación de Rust no requiere WPF al ejecutarse.
 
 ## Panel de herramientas
 

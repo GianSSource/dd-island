@@ -200,7 +200,7 @@ impl Hub {
         {
             let x = 343 + i as i32 * 26;
 
-            icon(dc, x, 19, 14, g);
+            icon(dc, x, 19, 16, g);
         }
     }
     pub unsafe fn draw(&self, dc: HDC, alerts: &alerts::Alerts) {

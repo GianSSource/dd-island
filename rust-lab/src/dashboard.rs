@@ -14,19 +14,62 @@ impl Dashboard {
         }
     }
     pub fn rings(&self, frame: &mut [u32], width: i32, height: i32, stats: Sample) {
-        Self::draw_rings(frame, width, height, &[stats.cpu, stats.ram, self.gpu])
+        Self::draw_rings(frame, width, height, &[stats.cpu, stats.ram, self.gpu]);
+        for (i, series) in self.history.iter().enumerate() {
+            let [r, g, b, _] = COLORS[i].to_le_bytes();
+            for (j, pair) in series.windows(2).enumerate() {
+                let [Some(a), Some(bv)] = pair else { continue };
+                for dx in 0..=3 {
+                    let x = (width - FULL) / 2 + 351 + 78 * i as i32 + j as i32 * 3 + dx;
+                    if !(0..width).contains(&x) {
+                        continue;
+                    }
+                    let t = dx as f32 / 3.;
+                    let v = *a as f32 + (*bv as f32 - *a as f32) * t * t * (3. - 2. * t);
+                    let line = 199. - v * 0.25;
+                    let slope = (*bv as f32 - *a as f32) * 0.5 * t * (1. - t);
+                    let normal = (1. + slope * slope).sqrt();
+                    for y in 172..201 {
+                        let yy = y + (height - TALL) / 2;
+                        if !(0..height).contains(&yy) {
+                            continue;
+                        }
+                        let dist = y as f32 - line;
+                        let alpha = (1.15 - dist.abs() / normal)
+                            .clamp(0., 1.)
+                            .max(if dist > 0. {
+                                0.24 * (201 - y) as f32 / (201. - line)
+                            } else {
+                                0.
+                            });
+                        let mix = |c: u8| (5. + (c as f32 - 5.) * alpha) as u8;
+                        frame[(yy * width + x) as usize] =
+                            u32::from_le_bytes([mix(b), mix(g), mix(r), 0]);
+                    }
+                }
+            }
+        }
+    }
+    pub fn compact(frame: &mut [u32], width: i32, height: i32, stats: Sample) {
+        Self::render(frame, width, height, &[stats.cpu, stats.ram], true)
     }
     pub fn draw_rings(frame: &mut [u32], width: i32, height: i32, values: &[Option<u32>]) {
+        Self::render(frame, width, height, values, false)
+    }
+    fn render(frame: &mut [u32], width: i32, height: i32, values: &[Option<u32>], compact: bool) {
         use std::sync::OnceLock;
+        let radius = if compact { 21. } else { 29. };
+        let stroke = if compact { 2. } else { 3. };
         // Rasterize only pixels touched by the track. Angles and coverage
         // are invariant across frames, including during window resizing.
         static MASK: OnceLock<Vec<(i32, i32, f32, f32)>> = OnceLock::new();
-        let mask = MASK.get_or_init(|| {
+        static SMALL: OnceLock<Vec<(i32, i32, f32, f32)>> = OnceLock::new();
+        let mask = if compact { &SMALL } else { &MASK }.get_or_init(|| {
             let mut out = Vec::new();
             for y in -32..=32 {
                 for x in -32..=32 {
                     let (dx, dy) = (x as f32, y as f32);
-                    let alpha = (3. - (dx.hypot(dy) - 29.).abs()).clamp(0., 1.);
+                    let alpha = (stroke - (dx.hypot(dy) - radius).abs()).clamp(0., 1.);
                     if alpha > 0. {
                         out.push((x, y, dx.atan2(-dy).rem_euclid(std::f32::consts::TAU), alpha));
                     }
@@ -34,9 +77,15 @@ impl Dashboard {
             }
             out
         });
-        let center_y = 111 + (height - TALL) / 2;
+        let center_y = if compact {
+            30
+        } else {
+            111 + (height - TALL) / 2
+        };
         for (i, n) in values.iter().copied().enumerate() {
-            let center_x = (if values.len() == 2 {
+            let center_x = (if compact {
+                112 + 56 * i as i32 - (width - FULL) / 2
+            } else if values.len() == 2 {
                 402 + 110 * i as i32
             } else {
                 380 + 78 * i as i32
@@ -46,7 +95,7 @@ impl Dashboard {
             let [r, g, b, _] = COLORS[i].to_le_bytes();
             for &(x, y, angle, a) in mask.iter() {
                 let xx = x + center_x;
-                if xx < 0 || xx >= width {
+                if xx < 0 || xx >= width || !(0..height).contains(&(center_y + y)) {
                     continue;
                 }
                 let dx = x as f32;
@@ -56,18 +105,17 @@ impl Dashboard {
                 } else if angle <= end {
                     1.
                 } else {
-                    let d1 = dx * dx + (dy + 29.).powi(2);
-                    let d2 = (dx - 29. * sn).powi(2) + (dy + 29. * cs).powi(2);
+                    let d1 = dx * dx + (dy + radius).powi(2);
+                    let d2 = (dx - radius * sn).powi(2) + (dy + radius * cs).powi(2);
                     let d = d1.min(d2);
                     if d >= 9. {
                         0.
                     } else {
-                        (3. - d.sqrt()).clamp(0., 1.)
+                        (stroke - d.sqrt()).clamp(0., 1.)
                     }
                 };
-                let mix = |base: f32, color: u8| {
-                    (10. + a * (base - 10. + (color as f32 - base) * k)) as u8
-                };
+                let mix =
+                    |base: f32, color: u8| (5. + a * (base - 5. + (color as f32 - base) * k)) as u8;
                 frame[((center_y + y) * width + xx) as usize] =
                     u32::from_le_bytes([mix(54., b), mix(47., g), mix(45., r), 0]);
             }
@@ -81,7 +129,7 @@ impl Dashboard {
             .enumerate()
         {
             let x = 380 + i as i32 * 78;
-            let c = COLORS[i];
+
             label(
                 dc,
                 x,
@@ -91,29 +139,6 @@ impl Dashboard {
                 &value.map_or("—".into(), |n| format!("{n}%")),
             );
             label(dc, x, 149, 12, 0xded9d7, name);
-            bar(dc, x - 29, 199, 58, 1, 0x2d2725);
-            let pen = CreatePen(PS_SOLID, 1, c);
-            let old = SelectObject(dc, pen);
-            let mut started = false;
-            for (j, n) in self.history[i].iter().enumerate() {
-                if let Some(n) = n {
-                    let xx = x - 29 + 3 * j as i32;
-                    let yy = 197 - (*n as i32 * 25) / 100;
-                    if started {
-                        LineTo(dc, xx, yy);
-                    } else {
-                        MoveToEx(dc, xx, yy, null_mut());
-                    }
-                    started = true;
-                    if j == N - 1 {
-                        bar(dc, xx - 1, yy - 1, 3, 3, c);
-                    }
-                } else {
-                    started = false;
-                }
-            }
-            SelectObject(dc, old);
-            DeleteObject(pen);
         }
     }
 }
