@@ -59,7 +59,7 @@ impl Hub {
         }
     }
     pub fn select(&mut self, tab: usize) {
-        self.slide = Some((Instant::now(), self.position()));
+        self.slide = motion::enabled().then(|| (Instant::now(), self.position()));
         self.tab = tab;
         self.page = 0;
         self.error = false;

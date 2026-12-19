@@ -162,25 +162,37 @@ impl Settings {
             error: false,
         }
     }
-    pub unsafe fn draw(&self, dc: HDC, p: &placement::Placement, status: &str) {
-        for (x, name, active) in [
-            (345, "General", !self.more),
-            (424, "Enfoque y estilo", self.more),
+    pub unsafe fn draw(
+        &self,
+        dc: HDC,
+        p: &placement::Placement,
+        status: &str,
+        feedback: &motion::Feedback,
+    ) {
+        rounded(dc, 343, 35, 184, 25, 23, 0x201d1d);
+        rounded(
+            dc,
+            if self.more { 415 } else { 345 },
+            37,
+            if self.more { 110 } else { 70 },
+            21,
+            20,
+            0x413a36,
+        );
+        for (x, title, selected) in [
+            (380, "General", !self.more),
+            (470, "Enfoque y estilo", self.more),
         ] {
-            text(
+            label(
                 dc,
                 x,
-                37,
-                if x == 345 { 72 } else { 111 },
-                13,
-                if active { PALE } else { 0xb6aead },
-                name,
+                39,
+                12,
+                if selected { 0xffffff } else { 0xb9b4b4 },
+                title,
             );
-            if active {
-                bar(dc, x, 55, if x == 345 { 49 } else { 96 }, 2, PALE);
-            }
         }
-        icon(dc, 551, 48, 13, 0xe711);
+        icon(dc, 551, 48, 14, 0xe711);
         if self.more {
             let pref = self.options;
             for (i, (name, on)) in [
@@ -192,9 +204,18 @@ impl Settings {
             .enumerate()
             {
                 let y = 65 + i as i32 * 26;
-                text(dc, 347, y, 177, 13, 0xf5efef, name);
-                rounded(dc, 527, y, 34, 18, 18, if on { 0xcba150 } else { 0x44403f });
-                rounded(dc, if on { 545 } else { 529 }, y + 2, 14, 14, 14, 0xffffff);
+                icon(dc, 356, y + 9, 16, [0xe708, 0xe82d, 0xe7ed][i]);
+                text(dc, 373, y, 151, 13, 0xf5efef, name);
+                rounded(dc, 527, y, 34, 18, 18, if on { 0xf48218 } else { 0x45403f });
+                rounded(
+                    dc,
+                    529 + (16. * feedback.switch(self.more, i, on)).round() as i32,
+                    y + 2,
+                    14,
+                    14,
+                    14,
+                    0xffffff,
+                );
             }
             text(
                 dc,
@@ -245,7 +266,7 @@ impl Settings {
                 52,
                 24,
                 9,
-                if active { 0x433b24 } else { 0x242020 },
+                if active { 0x463e29 } else { 0x211d1d },
             );
             label(
                 dc,
@@ -265,11 +286,12 @@ impl Settings {
         .enumerate()
         {
             let y = 94 + i as i32 * 30;
+            icon(dc, 356, y + 9, 16, [0xe718, 0xe70e, 0xe945][i]);
             text(
                 dc,
-                348,
+                373,
                 y,
-                179,
+                150,
                 13,
                 if i == 1 && p.pinned {
                     0x918989
@@ -278,8 +300,16 @@ impl Settings {
                 },
                 name,
             );
-            rounded(dc, 527, y, 34, 18, 18, if on { 0xcba150 } else { 0x44403f });
-            rounded(dc, if on { 545 } else { 529 }, y + 2, 14, 14, 14, 0xffffff);
+            rounded(dc, 527, y, 34, 18, 18, if on { 0xf48218 } else { 0x45403f });
+            rounded(
+                dc,
+                529 + (16. * feedback.switch(self.more, i, on)).round() as i32,
+                y + 2,
+                14,
+                14,
+                14,
+                0xffffff,
+            );
         }
         text(
             dc,
@@ -293,7 +323,7 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.8.0"
+                "Rust Lab  0.8.1"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");
@@ -367,6 +397,7 @@ impl App {
             self.flip();
             SetTimer(hwnd, 3, 16, None);
         }
+        self.feedback = Default::default();
         self.settings.visible = !self.settings.visible;
         self.menu.visible = false;
         self.flyout = false;
@@ -374,6 +405,17 @@ impl App {
     pub unsafe fn settings_click(&mut self, hwnd: HWND, x: i32, y: i32) {
         if x < 342 || x >= 570 {
             return;
+        }
+        let row = match (self.settings.more, y) {
+            (true, 61..=137) => Some(((y - 61) / 26) as usize),
+            (false, 90..=118) => Some(0),
+            (false, 119..=148) => Some(1),
+            (false, 149..=179) => Some(2),
+            _ => None,
+        };
+        if let Some(i) = row.filter(|_| motion::enabled()) {
+            self.feedback.toggle = Some((self.settings.more, i, Instant::now()));
+            SetTimer(hwnd, 5, 16, None);
         }
         match y {
             31..=59 if x >= 534 => self.settings.visible = false,

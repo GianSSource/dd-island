@@ -5,6 +5,8 @@ mod dashboard;
 mod editor;
 mod gpu;
 mod hub;
+mod motion;
+const POINTER_LEAVE: u32 = 0x02a3;
 mod icons;
 mod media;
 mod menu;
@@ -285,6 +287,7 @@ struct App {
     track: std::sync::Arc<media::Track>,
     waves: [f32; 50],
     open: bool,
+    feedback: motion::Feedback,
     anim: f32,
     last: Instant,
     drag: Option<(String, f64)>,
@@ -317,6 +320,7 @@ impl App {
             track: Default::default(),
             waves: [0.; 50],
             open: false,
+            feedback: Default::default(),
             anim: 0.,
             last: Instant::now(),
             drag: None,
@@ -331,6 +335,7 @@ impl App {
         self.menu.visible = false;
         self.settings.visible = false;
         self.open = !self.open;
+        self.feedback = Default::default();
         self.monitor.enable(self.open);
         self.dashboard = Default::default();
         self.dashboard.push(SAMPLE.get());
@@ -339,7 +344,11 @@ impl App {
     }
     fn tick(&mut self) {
         let now = Instant::now();
-        let delta = now.duration_since(self.last).as_secs_f32() / 0.26;
+        let delta = if self.anim != self.open as u8 as f32 && !motion::enabled() {
+            1.
+        } else {
+            now.duration_since(self.last).as_secs_f32() / if self.open { 0.32 } else { 0.22 }
+        };
         self.last = now;
         self.anim = (self.anim + if self.open { delta } else { -delta }).clamp(0., 1.);
         let t = self.feed.current();
@@ -387,8 +396,18 @@ impl App {
         };
         let prefs = self.settings.options;
         let cw = if prefs.reading && !side { 148 } else { cw };
-        let width = cw + ((FULL - cw) as f32 * a) as i32;
-        let height = ch + ((TALL - ch) as f32 * a) as i32;
+        let extent = if self.open {
+            motion::expansion(self.anim)
+        } else {
+            a
+        };
+        let a = if self.open && self.anim < 1. {
+            extent.min(0.9999)
+        } else {
+            a
+        };
+        let width = cw + ((FULL - cw) as f32 * extent) as i32;
+        let height = ch + ((TALL - ch) as f32 * extent) as i32;
         let screen = GetDC(null_mut());
         if self
             .surface
@@ -405,6 +424,7 @@ impl App {
         bar(dc, 0, 0, width, height, 0x060505);
         SetBkMode(dc, TRANSPARENT as i32);
         SetTextAlign(dc, TA_CENTER);
+        self.feedback.draw(dc);
         let time = {
             let mut t = zeroed();
             GetLocalTime(&mut t);
@@ -573,7 +593,8 @@ impl App {
                 icon(dc, x, 188, if x == 162 { 29 } else { 21 }, i);
             }
             if self.settings.visible {
-                self.settings.draw(dc, &self.placement, self.alerts.status);
+                self.settings
+                    .draw(dc, &self.placement, self.alerts.status, &self.feedback);
             } else if self.menu.visible {
                 self.menu.draw(dc);
             } else {
@@ -879,7 +900,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             PostQuitMessage(0);
             return 0;
         }
-        WM_TIMER | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL
+        POINTER_LEAVE | WM_TIMER | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL
         | WM_CAPTURECHANGED => {}
         _ => return DefWindowProcW(hwnd, msg, w, l),
     }
@@ -938,7 +959,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             WM_RBUTTONUP => app.show_settings(hwnd),
             WM_TIMER if w == 5 => {
-                if !app.hub.moving() {
+                if !app.hub.moving() && !app.feedback.moving() {
                     KillTimer(hwnd, 5);
                 }
             }
@@ -1054,6 +1075,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 if app.anim == 1. && y < 32 && (330..486).contains(&x) {
                     app.settings.visible = false;
                     app.menu.visible = false;
+                    app.feedback = Default::default();
                     app.hub.select(((x - 330) / 26) as usize);
                     SetTimer(hwnd, 5, 16, None);
                 } else if app.anim == 1. && y < 31 && x >= 530 {
@@ -1085,6 +1107,9 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 } else if app.anim == 1. {
                     if app.settings.visible && x > 326 {
                         app.settings_click(hwnd, x, y);
+                        if !app.settings.visible {
+                            app.feedback = Default::default();
+                        }
                     } else if app.menu.visible && x > 326 {
                         app.menu.click(&app.feed, x, y);
                     } else if x > 326 && app.hub.tab != 0 {
@@ -1126,7 +1151,12 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                     }
                 }
             }
+            POINTER_LEAVE => {
+                app.feedback.hover = None;
+                app.feedback.since = None;
+            }
             WM_MOUSEMOVE => {
+                let repaint = app.point(hwnd, x, y);
                 if app.hub.drag.is_some() {
                     app.hub.motion(hwnd, x, y);
                     return;
@@ -1148,7 +1178,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 {
                     app.flyout = true;
                     SetTimer(hwnd, 3, 80, None);
-                } else {
+                } else if !repaint {
                     return;
                 }
             }
@@ -1373,6 +1403,7 @@ mod tests {
                 t.playing = false;
                 t.accent = 0xf5f3f1;
             }
+            "hover" => app.feedback.hover = Some((162, 188, 42)),
             "files" => app.hub.demo(1),
             "notes" => app.hub.demo(2),
             "timer" => app.hub.demo(3),
