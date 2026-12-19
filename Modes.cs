@@ -83,6 +83,9 @@ partial class Isla {
         Get<TextBlock>("clock").Foreground=small?Brushes.Wheat:Brushes.White;
         LayoutActivity();
         pill.Opacity=small?0.86:1;
+#if RUST_CORE
+        UpdateShadowLayer();
+#endif
         if(small || concealed) pulse.Stop(); else pulse.Start();
     }
     void CheckQuietTime(bool save=true) {

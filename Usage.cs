@@ -64,6 +64,16 @@ partial class Isla {
             if(latest!=null && file.LastWriteTimeUtc<latest.Captured) break;
             try {
                 using(var stream=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+#if RUST_CORE
+                    UsageRecord candidate=null;
+                    int result=NativeCore.isla_usage_tail(stream.SafeFileHandle,delegate(IntPtr text,int length){
+                        try {candidate=ParseUsage(System.Runtime.InteropServices.Marshal.PtrToStringUni(text,length));}
+                        catch(Exception){candidate=null;return 0;}
+                        return candidate==null?0:1;
+                    });
+                    if(result<0) complete=false;
+                    if(result==1 && (latest==null || candidate.Captured>latest.Captured)) latest=candidate;
+#else
                     stream.Position=Math.Max(0,stream.Length-2097152);
                     using(var reader=new StreamReader(stream)) {
                         string tail=reader.ReadToEnd();
@@ -82,6 +92,7 @@ partial class Isla {
                             break;
                         }
                     }
+#endif
                 }
             } catch(IOException) {complete=false;}
         }

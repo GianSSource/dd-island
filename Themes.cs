@@ -31,16 +31,25 @@ partial class Isla {
         skin=index;
         var surface=Surface(skin);
         if(baseOpacity<100) {surface=surface.Clone();surface.Opacity=baseOpacity/100.0;}
+#if RUST_CORE
+        if(shadowPlate!=null) shadowPlate.Background=surface;
+        else
+#endif
         pill.Background=surface;
-        var gradient=pill.Background as LinearGradientBrush;
-        Brush edge=gradient==null?pill.Background:new SolidColorBrush(gradient.GradientStops[0].Color);
+        var gradient=surface as LinearGradientBrush;
+        Brush edge=gradient==null?surface:new SolidColorBrush(gradient.GradientStops[0].Color);
         Get<System.Windows.Shapes.Path>("earLeft").Fill=Get<System.Windows.Shapes.Path>("earRight").Fill=edge;
         UpdateGlow();
     }
     void UpdateGlow() {
         var rim=Get<Border>("rim");
-        var shadow=(DropShadowEffect)pill.Effect;
-        if(shadow.IsFrozen) {shadow=shadow.Clone();pill.Effect=shadow;}
+        UIElement target=pill;
+#if RUST_CORE
+        UpdateShadowLayer();
+        if(shadowLayer!=null) target=shadowLayer;
+#endif
+        var shadow=(DropShadowEffect)target.Effect;
+        if(shadow.IsFrozen) {shadow=shadow.Clone();target.Effect=shadow;}
         bool luminous=glowItem!=null && glowItem.IsChecked && !reading;
         Brush light=dismiss.IsEnabled?Get<TextBlock>("status").Foreground:accent;
         var tone=light as SolidColorBrush;
@@ -117,9 +126,13 @@ partial class Isla {
         glowItem.IsChecked=true;
         for(int i=0;i<skins.Length;i++) {
             ApplySurface(i);
-            if(pill.Background==null || expanded!=open || pinned!=pin) throw new Exception("Estado al cambiar el tema");
-            if(i==2 && !(pill.Background is LinearGradientBrush)) throw new Exception("Cristal");
-            if(i==1 && baseOpacity==100 && pill.Background!=Brushes.Black) throw new Exception("AMOLED");
+            var actual=pill.Background;
+#if RUST_CORE
+            if(shadowPlate!=null) actual=shadowPlate.Background;
+#endif
+            if(actual==null || expanded!=open || pinned!=pin) throw new Exception("Estado al cambiar el tema");
+            if(i==2 && !(actual is LinearGradientBrush)) throw new Exception("Cristal");
+            if(i==1 && baseOpacity==100 && actual!=Brushes.Black) throw new Exception("AMOLED");
         }
         glowItem.IsChecked=light; ApplySurface(saved);
     }

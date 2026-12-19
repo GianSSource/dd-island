@@ -19,8 +19,12 @@ partial class Isla {
     static SolidColorBrush Ink(string hex) {return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));}
     void CreatePanel() {
         if(dashboard==null) {
+#if RUST_CORE
+            dashboard=(Window)Application.LoadComponent(new Uri("/Panel.xaml",UriKind.Relative));
+#else
             using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Panel.xaml"))
                 dashboard=(Window)XamlReader.Load(stream);
+#endif
             body=UI<StackPanel>("body");
             UI<Button>("closePanel").Content=Symbol("x",17);
             string[] icons={"sliders-horizontal","palette","focus","bell","history","notebook-pen","layers","sparkles"};

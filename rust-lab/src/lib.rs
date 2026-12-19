@@ -3,6 +3,39 @@
 mod gpu;
 #[allow(dead_code)]
 mod sound;
+mod tail;
+
+/// # Safety
+/// The dispatcher pins a readable synchronous handle for the duration of the call.
+/// The callback may only read the supplied UTF-16 slice during its invocation.
+#[no_mangle]
+pub unsafe extern "C" fn isla_usage_tail(
+    handle: std::os::windows::io::RawHandle,
+    accept: unsafe extern "C" fn(*const u16, i32) -> i32,
+) -> i32 {
+    use std::{fs::File, os::windows::io::BorrowedHandle};
+    if handle.is_null() || handle == windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE {
+        return -1;
+    }
+    let Ok(owned) = BorrowedHandle::borrow_raw(handle).try_clone_to_owned() else {
+        return -1;
+    };
+    let mut file = File::from(owned);
+    let result = tail::newest(&mut file, |line| {
+        if !line.starts_with(br#"{"timestamp":"#) || !line.windows(11).any(|s| s == b"token_count")
+        {
+            return None;
+        }
+        let row = std::str::from_utf8(line).ok()?;
+        let units: Vec<u16> = row.encode_utf16().take(32769).collect();
+        (units.len() <= 32768 && accept(units.as_ptr(), units.len() as i32) != 0).then_some(())
+    });
+    match result {
+        Ok(Some(())) => 1,
+        Ok(None) => 0,
+        Err(_) => -1,
+    }
+}
 use std::{cell::RefCell, sync::Mutex};
 use windows_sys::Win32::{
     Foundation::FILETIME,

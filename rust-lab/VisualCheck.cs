@@ -29,8 +29,38 @@ partial class Isla {
         panel.Visibility=open?Visibility.Visible:Visibility.Collapsed;panel.Opacity=open?1:0;
         Get<TextBlock>("clock").Text="10:28";Get<TextBlock>("power").Text="18/12";
     }
+    int MeasureScan() {
+        // An isolated, generated fixture. Never fall back to the user's home.
+        string home=Path.Combine(Environment.CurrentDirectory,"scan-"+Guid.NewGuid().ToString("N"));
+        string folder=Directory.CreateDirectory(Path.Combine(home,"sessions")).FullName;
+        Environment.SetEnvironmentVariable("CODEX_HOME",home);
+        string file=Path.Combine(folder,"rollout-test.jsonl");
+        try {
+            using(var output=new StreamWriter(file)){
+                string line=new string('a',1024);
+                for(int i=0;i<2048;i++)output.WriteLine(line);
+                output.WriteLine("{\"timestamp\":\"2025-05-03T10:00:00Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\",\"info\":{\"total_token_usage\":{\"total_tokens\":321}}}}");
+                output.WriteLine("{\"timestamp\":\"bad\",\"type\":\"token_count\"");
+            }
+            AppDomain.MonitoringIsEnabled=true;
+            var first=LocalUsage(true);
+            if(first==null || first.payload.info.total_token_usage.total_tokens!=321 || first!=LocalUsage(false))
+                throw new Exception("Registro de prueba incorrecto");
+            var domain=AppDomain.CurrentDomain;
+            long before=domain.MonitoringTotalAllocatedMemorySize;
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            for(int i=0;i<20;i++)if(LocalUsage(true)==null)throw new Exception("Escaneo");
+            clock.Stop();
+            long bytes=domain.MonitoringTotalAllocatedMemorySize-before;
+            File.WriteAllText("scan.txt",bytes+" bytes / "+clock.ElapsedMilliseconds+" ms");
+            return 0;
+        } finally {
+            File.Delete(file); Directory.Delete(folder);Directory.Delete(home);
+        }
+    }
     int VisualCheck(string dir) {
         try {
+            if(dir=="--scan") return MeasureScan();
             var app=new Application();
             Init();
             var menu=new ContextMenu();
@@ -38,14 +68,25 @@ partial class Isla {
             motion=0; tick.Stop(); pulse.Stop();
             Get<Grid>("stage").LayoutTransform=Transform.Identity;
             window.Width=660;window.Height=293;
-            if(dir=="--measure") {
+            if(dir=="--measure" || dir=="--measure-wave") {
                 Widget(5);FixtureSize(true);
+                var waveTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(65)};
+                int frames=0;
+                if(dir=="--measure-wave"){
+                    Track(true);length=252;seek.Maximum=252;
+                    Get<TextBlock>("song").Text="Somebody Else";Get<TextBlock>("artist").Text="The 1975";
+                    waveTimer.Tick+=delegate{
+                        frames++;progressWave.Sample(0.5+0.5*Math.Sin(frames*0.47));
+                        seek.Value=84+frames*0.065;
+                    };
+                    waveTimer.Start();
+                }
                 var host=new Window{Width=660,Height=293,WindowStyle=WindowStyle.None,
                     AllowsTransparency=true,Background=Brushes.Transparent,ShowActivated=false,
                     ShowInTaskbar=false,IsHitTestVisible=false,WindowStartupLocation=WindowStartupLocation.CenterScreen};
                 var content=window.Content;window.Content=null;host.Content=content;
                 var stop=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(9)};
-                stop.Tick+=delegate{stop.Stop();app.Shutdown();};stop.Start();
+                stop.Tick+=delegate{stop.Stop();waveTimer.Stop();if(dir=="--measure-wave")File.WriteAllText(Array.IndexOf(Environment.GetCommandLineArgs(),"--wpf-auto")>=0?"auto.txt":"software.txt",frames.ToString());app.Shutdown();};stop.Start();
                 return app.Run(host);
             }
             counterOption=new MenuItem();webToggle=new MenuItem();enabledItem=new MenuItem();
@@ -89,6 +130,13 @@ partial class Isla {
                 placement=side;FixtureSize(false);Capture(window,Path.Combine(dir,"side"+side));
             }
             placement=0;reading=true;FixtureSize(false);Capture(window,Path.Combine(dir,"reading"));
+            reading=false;Shape(1);FixtureSize(true);
+            foreach(var mode in new[]{2,1,3,0}){
+                ApplySurface(mode);Capture(window,Path.Combine(dir,"skin"+mode));
+            }
+            baseOpacity=80;ApplySurface(0);Capture(window,Path.Combine(dir,"alpha"));
+            baseOpacity=100;ApplySurface(0);glowItem.IsChecked=true;UpdateGlow();
+            Capture(window,Path.Combine(dir,"glow"));
 #if RUST_CORE
             double[] values=new double[3];NativeCore.isla_stats(values);NativeCore.isla_release_stats();
             if(values[1]<=0 || values[1]>100) throw new Exception("RAM");
@@ -96,6 +144,6 @@ partial class Isla {
             NativeCore.isla_audio(0,0);NativeCore.isla_audio(4,0);NativeCore.isla_audio(5,0);
 #endif
             return 0;
-        }catch(Exception ex){File.WriteAllText(Path.Combine(dir,"error.txt"),ex.ToString());return 1;}
+        }catch(Exception ex){File.WriteAllText(Path.Combine(dir.StartsWith("--")?".":dir,"error.txt"),ex.ToString());return 1;}
     }
 }

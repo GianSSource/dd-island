@@ -82,9 +82,16 @@ partial class Isla {
     }
     void Show() { revealUntil=DateTime.UtcNow.AddSeconds(2); Conceal(false); Position(); window.Show(); Expand(FixedOpen); }
     void Init() {
+#if RUST_CORE
+        window=(Window)Application.LoadComponent(new Uri("/Isla.xaml",UriKind.Relative));
+#else
         using(var stream=typeof(Isla).Assembly.GetManifestResourceStream("Isla.xaml"))
             window=(Window)XamlReader.Load(stream);
+#endif
         pill=Get<Border>("pill");
+#if RUST_CORE
+        SeparateShadow();
+#endif
         panel=Get<StackPanel>("panel");
         window.PreviewMouseDown+=PressFeedback;
         pill.MouseLeftButtonUp += delegate(object sender,System.Windows.Input.MouseButtonEventArgs e) {
@@ -235,6 +242,10 @@ partial class Isla {
         }
     }
     [STAThread] static int Main(string[] args) {
+#if RUST_CORE
+        if(Array.IndexOf(args,"--wpf-auto")<0)
+            System.Windows.Media.RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
+#endif
 #if VISUAL_CHECK
         return new Isla().VisualCheck(args[0]);
 #else

@@ -30,16 +30,19 @@ try {
             if($LASTEXITCODE){throw 'No se pudo compilar la prueba visual.'}
             $p=Start-Process -FilePath $exe -ArgumentList ('"'+$folder+'"') -WorkingDirectory $folder -WindowStyle Hidden -PassThru
             if(!$p.WaitForExit(30000) -or $p.ExitCode -ne 0){throw "Falló la comparación en $folder"}
+            $scan=Start-Process -FilePath $exe -ArgumentList '--scan' -WorkingDirectory $folder -WindowStyle Hidden -PassThru
+            if(!$scan.WaitForExit(30000) -or $scan.ExitCode -ne 0){throw "Falló la lectura del registro de prueba en $folder"}
+            Write-Output "$variant · $(Get-Content (Join-Path $folder 'scan.txt'))"
         }
         $images=@(Get-ChildItem "$test\reference" -Filter '*.png')
-        if($images.Count -ne 23){throw 'Faltan vistas de referencia.'}
+        if($images.Count -ne 29){throw 'Faltan vistas de referencia.'}
         foreach($image in $images){
             $other=Join-Path "$test\hybrid" $image.Name
             if((Get-FileHash $image.FullName).Hash -ne (Get-FileHash $other).Hash){
                 throw "Diferencia visual en $other"
             }
         }
-        Write-Output "23 vistas idénticas en $test"
+        Write-Output "29 vistas idénticas en $test"
     }
     Write-Output "Compilación en $dest"
 } finally {

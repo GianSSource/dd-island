@@ -14,6 +14,7 @@ mod icons;
 mod media;
 mod menu;
 mod sound;
+mod tail;
 mod tray;
 mod vector;
 mod waveform;

@@ -2,7 +2,6 @@ use super::*;
 use serde_json::Value;
 use std::{
     fs,
-    io::{Read, Seek, SeekFrom},
     path::Path,
     sync::mpsc,
     time::{SystemTime, UNIX_EPOCH},
@@ -95,25 +94,13 @@ fn codex() -> Usage {
     };
     let mut files = vec![];
     recent(&home.join("sessions"), 0, &mut files);
-    let mut buf = Vec::new();
+
     for (_, path) in files {
         let Ok(mut file) = fs::File::open(path) else {
             continue;
         };
-        let Ok(meta) = file.metadata() else { continue };
-        buf.clear();
-        if file
-            .seek(SeekFrom::Start(meta.len().saturating_sub(2_097_152)))
-            .is_err()
-            || file.take(2_097_152).read_to_end(&mut buf).is_err()
-        {
-            continue;
-        }
         let stamp = now();
-        if let Some(usage) = buf
-            .rsplit(|&b| b == b'\n')
-            .find_map(|line| parse(line, stamp))
-        {
+        if let Ok(Some(usage)) = super::tail::newest(&mut file, |line| parse(line, stamp)) {
             return usage;
         }
     }
