@@ -83,6 +83,7 @@ pub struct Options {
     pub custom: u32,
     pub speed: usize,
     pub opacity: u8,
+    pub warmth: usize,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -96,6 +97,7 @@ impl Default for Options {
             custom: 0x783a57,
             speed: 2,
             opacity: 90,
+            warmth: 0,
         }
     }
 }
@@ -155,6 +157,11 @@ impl Options {
                 .and_then(|v| v.parse().ok())
                 .filter(|n| [75, 90, 100].contains(n))
                 .unwrap_or(90),
+            warmth: parts
+                .next()
+                .and_then(|v| v.parse().ok())
+                .filter(|n| *n < 4)
+                .unwrap_or(0),
         }
     }
     pub fn save(&self) {
@@ -165,7 +172,7 @@ impl Options {
             let _ = std::fs::write(
                 file,
                 format!(
-                    "{},{},{},{},{},{},{},{},{}",
+                    "{},{},{},{},{},{},{},{},{},{}",
                     self.quiet as u8,
                     self.reading as u8,
                     self.notifications as u8,
@@ -174,7 +181,8 @@ impl Options {
                     self.skin,
                     self.custom,
                     self.speed,
-                    self.opacity
+                    self.opacity,
+                    self.warmth
                 ),
             );
         }
@@ -295,21 +303,45 @@ impl Settings {
                     0xffffff,
                 );
             }
-            text(
-                dc,
-                347,
-                139,
-                215,
-                11,
-                0xbeb4b4,
-                if !status.is_empty() {
-                    status
-                } else if pref.silent() {
-                    "Avisos de Isla en pausa"
-                } else {
-                    "Solo nombre e icono"
-                },
-            );
+            if pref.reading {
+                label(dc, 378, 140, 11, 0xded9d7, "Calidez");
+                for (i, v) in ["No", "1", "2", "3"].iter().enumerate() {
+                    let x = 415 + 38 * i as i32;
+                    rounded(
+                        dc,
+                        x,
+                        138,
+                        34,
+                        18,
+                        12,
+                        if i == pref.warmth { 0x304466 } else { 0x242020 },
+                    );
+                    label(
+                        dc,
+                        x + 17,
+                        139,
+                        11,
+                        if i == pref.warmth { 0x99ceff } else { 0xffffff },
+                        v,
+                    );
+                }
+            } else {
+                text(
+                    dc,
+                    347,
+                    139,
+                    215,
+                    11,
+                    0xbeb4b4,
+                    if !status.is_empty() {
+                        status
+                    } else if pref.silent() {
+                        "Avisos de Isla en pausa"
+                    } else {
+                        "Solo nombre e icono"
+                    },
+                );
+            }
             text(dc, 347, 160, 216, 12, 0xbeb4b4, "Animaciones");
             choices(
                 dc,
@@ -473,7 +505,7 @@ impl Settings {
             } else if p.pinned && p.smart {
                 "Ocultación en pausa"
             } else {
-                "Rust Lab  0.8.2"
+                "Rust Lab  0.9.0"
             },
         );
         text(dc, 491, 186, 78, 12, 0xb5a0ff, "Salir de Lab");
@@ -601,6 +633,9 @@ impl App {
                     61..=86 => opts.quiet = !opts.quiet,
                     87..=112 => opts.reading = !opts.reading,
                     113..=137 => opts.notifications = !opts.notifications,
+                    138..=157 if opts.reading && (415..567).contains(&x) => {
+                        opts.warmth = ((x - 415) / 38) as usize
+                    }
                     180..=210 if (345..569).contains(&x) => {
                         opts.speed = ((x - 345) / 56) as usize;
                         motion::set_speed(opts.speed);

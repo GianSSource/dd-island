@@ -48,7 +48,7 @@ impl Tray {
         if !owned {
             data.hIcon = LoadIconW(null_mut(), IDI_APPLICATION);
         }
-        for (c, v) in data.szTip.iter_mut().zip("Isla Lab 0.8.2".encode_utf16()) {
+        for (c, v) in data.szTip.iter_mut().zip("Isla Lab 0.9.0".encode_utf16()) {
             *c = v;
         }
         let tray = Self {

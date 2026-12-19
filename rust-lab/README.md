@@ -1,6 +1,6 @@
-# Isla Lab 0.8.2 · Reproductor experimental para Windows x64
+# Isla Lab 0.9.0 · Reproductor experimental para Windows x64
 
-La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.8.2. Comparten el identificador de instancia.
+La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic derecho o con el engranaje. Para salir pulsa **Salir de Lab**. Una segunda apertura muestra los ajustes de la primera instancia. Cierra cualquier versión anterior antes de abrir la 0.9.0. Comparten el identificador de instancia.
 
 ## Estilo de Isla
 
@@ -21,13 +21,19 @@ Los seis botones superiores cambian el panel derecho sin interrumpir el reproduc
 - **Avisos** conserva en memoria los últimos 40 avisos detectados. Puede omitir avisos simultáneos. Se vacía al pulsar Limpiar, desactivar avisos o salir.
 - **Agentes** consulta registros locales al abrir el panel y cada minuto mientras está visible. Para Codex busca eventos de consumo en los últimos 2 MiB de hasta cuatro archivos recientes de sesiones. Muestra los tokens de la sesión encontrada y la cuota restante cuando hay límites vigentes. Las flechas permiten consultar presupuestos y consumos de otros siete agentes registrados por Isla en `HKCU\Software\DDIsland\UsageBook`. Una raya indica falta de datos. Lab no consulta servicios externos.
 
+## Historial de navegación
+
+Abre la campana, selecciona **Navegación** y pulsa **Recibir**. En las opciones de la [extensión Isla](../web-isla) pulsa **Importar últimas páginas** y acepta el permiso temporal. Requiere el puente nativo del proyecto para Chrome o Edge. Si la versión C# ya está escuchando, desactiva su recepción web antes de usar Lab.
+
+La recepción se cierra tras un lote, al cancelar o a los 90 segundos. No se importa automáticamente al abrir la pestaña. La extensión envía hasta 50 páginas de los últimos siete días. Se descartan parámetros y fragmentos. Las rutas pueden contener información personal. Cada lote reemplaza el anterior en memoria. Haz clic en una fila para revisar la URL y confirmar su apertura. **Limpiar** borra solo la lista seleccionada en Isla. Esta integración cubre la importación manual de páginas y deja los avisos de sitios a cargo de Windows.
+
 ## Enfoque y estilo
 
 El icono del pájaro en la bandeja abre los ajustes con un clic. El botón derecho permite activar No molestar o Lectura y salir. En **General** se eligen el anclaje, la visibilidad y el inicio con Windows. **Enfoque** incluye los interruptores y cuatro opciones de animación (Ninguna, Lenta, Normal y Rápida). Windows puede desactivar las transiciones.
 
 En **Diseño** se eligen el tema, el color de la onda y el tamaño (85 %, 100 % o 115 %). Clásico usa el fondo original y AMOLED usa negro puro. Cristal combina un degradado con opacidad de 75 %, 90 % o 100 %. Personal abre el selector de Windows al pulsar **Elegir color de fondo**. Isla oscurece los colores brillantes para mantener el contraste. Se conservan las preferencias de las versiones anteriores.
 
-- **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Ambos ajustes son locales. No modifican los avisos de Windows ni la temperatura de la pantalla.
+- **No molestar** pausa los avisos de Rust Lab. **Modo lectura** también reduce la vista compacta al reloj y detiene las ondas compactas. Al activar Lectura aparece **Calidez** con tres intensidades y la opción de apagarla. Está apagada por defecto. Una capa naranja temporal cubre el escritorio virtual, deja pasar los clics y se elimina al salir de Lectura o cerrar Lab. No cambia la calibración ni la luz nocturna de Windows. La intensidad elegida se conserva.
 - **Avisos de Windows** viene desactivado. Si lo habilitas, Windows puede pedir permiso. Con permiso se consulta cada dos segundos el aviso más reciente y se muestra durante cuatro segundos. Se usa el nombre de la aplicación y su icono si está disponible. El historial conserva solo la hora de detección y el nombre de la aplicación. Si Windows deniega el permiso o no admite esta integración, el panel muestra el estado. Tras salir de No molestar o Lectura, los avisos anteriores quedan descartados.
 - El primer color utiliza el tono de la portada cuando existe. Las otras opciones aplican un tono fijo. Las preferencias se guardan en `%LOCALAPPDATA%\DDIslandLab\options.txt`.
 - La onda se dibuja directamente en la memoria de la ventana. En reproducción estable al 100 % se actualiza solo la franja de 207 × 28 píxeles entre cambios del reloj de la pista. La ventana se redibuja por completo cuando cambian la sesión, los controles o los datos de rendimiento. Con otras escalas se redibuja y escala el panel completo. Para probar la ruta anterior, inicia el ejecutable con `--direct2d`.

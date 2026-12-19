@@ -19,6 +19,7 @@ const TITLES: [&str; 6] = [
 #[derive(Default)]
 pub struct Hub {
     pub tab: usize,
+    pub history: web::History,
     slide: Option<(Instant, f32)>,
     pub ai: agents::Monitor,
     files: Vec<PathBuf>,
@@ -136,7 +137,13 @@ impl Hub {
         format!("{:02}:{:02}", self.seconds / 60, self.seconds % 60)
     }
     pub fn tick(&mut self, visible: bool, alerts: &mut alerts::Alerts, silent: bool) -> bool {
-        let mut changed = false;
+        let mut changed = self.history.poll();
+        if changed && self.tab == 4 && self.history.web {
+            self.page = 0;
+        }
+        if self.tab == 4 && !self.history.web {
+            self.page = self.page.min(alerts.history.len().saturating_sub(1) / 3);
+        }
         if visible && self.tab == 5 {
             self.ai.refresh(false);
             changed = self.ai.poll();
@@ -204,16 +211,67 @@ impl Hub {
         if self.tab == 5 {
             return self.ai.draw(dc);
         }
-        label(dc, 457, 45, 15, WHITE, TITLES[self.tab]);
+        if self.tab == 4 {
+            for (i, title) in ["Avisos", "Navegación"].iter().enumerate() {
+                let x = 344 + 84 * i as i32;
+                if self.history.web == (i == 1) {
+                    settings::rounded(dc, x, 41, 83, 23, 16, 0x40352e);
+                }
+                label(dc, x + 41, 44, 12, WHITE, title);
+            }
+            if self.history.web {
+                label(
+                    dc,
+                    544,
+                    45,
+                    11,
+                    PALE,
+                    if self.history.waiting() {
+                        "Cancelar"
+                    } else {
+                        "Recibir"
+                    },
+                );
+            }
+        } else {
+            label(dc, 457, 45, 15, WHITE, TITLES[self.tab]);
+        }
         match self.tab {
             1 | 4 => {
                 let files = self.tab == 1;
-                let count = if files {
-                    self.files.len()
+                let rows = if self.history.web {
+                    &self.history.pages
                 } else {
-                    alerts.history.len()
+                    &alerts.history
                 };
-                if count == 0 {
+                let count = if files { self.files.len() } else { rows.len() };
+                if !files && self.history.web && (count == 0 || self.history.waiting()) {
+                    icon(dc, 457, 102, 24, 0xe8b7);
+                    label(
+                        dc,
+                        457,
+                        126,
+                        13,
+                        WHITE,
+                        if self.history.status.is_empty() {
+                            "Sin páginas importadas"
+                        } else {
+                            self.history.status
+                        },
+                    );
+                    label(
+                        dc,
+                        457,
+                        150,
+                        11,
+                        DIM,
+                        if self.history.waiting() {
+                            "Isla · Importar últimas páginas"
+                        } else {
+                            "Pulsa Recibir y abre la extensión Isla"
+                        },
+                    );
+                } else if count == 0 {
                     icon(dc, 457, 107, 26, if files { 0xe896 } else { 0xe7ed });
                     label(
                         dc,
@@ -247,9 +305,15 @@ impl Hub {
                             );
                             icon(dc, 554, y + 16, 12, 0xe711);
                         } else {
-                            let (time, name) = &alerts.history[i];
+                            let (time, name) = &rows[i];
                             label(dc, 370, y + 7, 12, PALE, time);
-                            text(dc, 401, y + 6, 161, 13, WHITE, name);
+                            let display = if self.history.web {
+                                name.split_once("://")
+                                    .map_or(name.as_str(), |(_, rest)| rest)
+                            } else {
+                                name
+                            };
+                            text(dc, 401, y + 6, 161, 13, WHITE, display);
                         }
                     }
                     icon(dc, 356, 196, 12, 0xe76b);
@@ -331,12 +395,22 @@ impl Hub {
         match self.tab {
             1 | 4 => {
                 let files = self.tab == 1;
-                let count = if files {
-                    self.files.len()
+                let rows = if self.history.web {
+                    &self.history.pages
                 } else {
-                    alerts.history.len()
+                    &alerts.history
                 };
-                if (181..214).contains(&y) {
+                let count = if files { self.files.len() } else { rows.len() };
+                if !files && (38..=68).contains(&y) {
+                    if x < 512 {
+                        self.history.web = x >= 428;
+                        self.page = 0;
+                    } else if self.history.web {
+                        self.history.toggle();
+                    }
+                } else if !files && self.history.web && self.history.waiting() {
+                    return;
+                } else if (181..214).contains(&y) {
                     if x < 388 {
                         self.page = self.page.saturating_sub(1)
                     } else if x > 525 {
@@ -344,9 +418,22 @@ impl Hub {
                             self.page += 1
                         }
                     } else if !files {
-                        alerts.history.clear();
+                        if self.history.web {
+                            self.history.pages.clear();
+                            self.history.status = "";
+                        } else {
+                            alerts.history.clear();
+                        }
                         self.page = 0
                     }
+                } else if !files
+                    && self.history.web
+                    && (343..571).contains(&x)
+                    && (72..180).contains(&y)
+                    && (y - 72) % 36 < 31
+                {
+                    self.history
+                        .visit(hwnd, self.page * 3 + (y - 72) as usize / 36);
                 } else if files && (72..180).contains(&y) && (y - 72) % 36 < 31 {
                     let i = self.page * 3 + (y - 72) as usize / 36;
                     if i < count {

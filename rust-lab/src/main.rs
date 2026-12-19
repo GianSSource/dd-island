@@ -7,6 +7,8 @@ mod gpu;
 mod hub;
 mod motion;
 mod theme;
+mod warmth;
+mod web;
 const POINTER_LEAVE: u32 = 0x02a3;
 mod icons;
 mod media;
@@ -288,6 +290,7 @@ struct App {
     track: std::sync::Arc<media::Track>,
     waves: [f32; 50],
     open: bool,
+    warmth: warmth::Filter,
     feedback: motion::Feedback,
     anim: f32,
     last: Instant,
@@ -321,6 +324,7 @@ impl App {
             track: Default::default(),
             waves: [0.; 50],
             open: false,
+            warmth: Default::default(),
             feedback: Default::default(),
             anim: 0.,
             last: Instant::now(),
@@ -907,8 +911,8 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             PostQuitMessage(0);
             return 0;
         }
-        POINTER_LEAVE | WM_TIMER | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_MOUSEMOVE | WM_MOUSEWHEEL
-        | WM_CAPTURECHANGED => {}
+        POINTER_LEAVE | WM_DISPLAYCHANGE | WM_TIMER | WM_LBUTTONDOWN | WM_LBUTTONUP
+        | WM_MOUSEMOVE | WM_MOUSEWHEEL | WM_CAPTURECHANGED => {}
         _ => return DefWindowProcW(hwnd, msg, w, l),
     }
     STATE.with(|cell| {
@@ -965,6 +969,13 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
                 app.menu.visible = false;
             }
             WM_RBUTTONUP => app.show_settings(hwnd),
+            WM_DISPLAYCHANGE => {
+                app.warmth.clear();
+            }
+            WM_TIMER if w == 6 => {
+                app.warmth.step(hwnd);
+                return;
+            }
             WM_TIMER if w == 5 => {
                 if !app.hub.moving() && !app.feedback.moving() {
                     KillTimer(hwnd, 5);
@@ -1233,6 +1244,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> 
             }
             _ => return,
         }
+        app.warmth.sync(hwnd, app.settings.options);
         app.paint(hwnd);
     });
     0
@@ -1314,6 +1326,7 @@ fn main() {
             app.anim = 1.;
             SetTimer(hwnd, 3, 80, None);
         }
+        app.warmth.sync(hwnd, app.settings.options);
         app.paint(hwnd);
         STATE.with(|cell| *cell.borrow_mut() = Some(app));
         SetTimer(hwnd, 1, 3000, None);
@@ -1439,6 +1452,26 @@ mod tests {
                     "amoled" => 1,
                     _ => 2,
                 };
+            }
+            "warm" => {
+                app.settings.visible = true;
+                app.settings.page = 1;
+                app.settings.options.reading = true;
+                app.settings.options.warmth = 2;
+            }
+            "web" => {
+                app.hub.demo(4);
+                app.hub.history.web = true;
+                for name in [
+                    "github.com/GianSSource/dd-island",
+                    "docs.rs/windows",
+                    "example.org/",
+                ] {
+                    app.hub
+                        .history
+                        .pages
+                        .push_back(("12:42".into(), format!("https://{name}")));
+                }
             }
             "style" => {
                 app.settings.visible = true;
