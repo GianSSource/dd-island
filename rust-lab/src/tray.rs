@@ -48,7 +48,14 @@ impl Tray {
         if !owned {
             data.hIcon = LoadIconW(null_mut(), IDI_APPLICATION);
         }
-        for (c, v) in data.szTip.iter_mut().zip("Isla Lab 0.9.0".encode_utf16()) {
+        for (c, v) in data.szTip.iter_mut().zip(
+            if env!("CARGO_BIN_NAME") == "isla" {
+                "Isla"
+            } else {
+                "Isla Lab 0.9.0"
+            }
+            .encode_utf16(),
+        ) {
             *c = v;
         }
         let tray = Self {
@@ -84,7 +91,8 @@ pub unsafe fn menu(hwnd: HWND, quiet: bool, reading: bool) -> i32 {
     AppendMenuW(m, checked(reading), 3, w!("Modo lectura"));
     AppendMenuW(m, MF_SEPARATOR, 0, null());
     AppendMenuW(m, MF_STRING, 4, w!("Salir de Isla Lab"));
-    let p = placement::cursor();
+    let mut p = zeroed();
+    GetCursorPos(&mut p);
     SetForegroundWindow(hwnd);
     let action = TrackPopupMenu(
         m,

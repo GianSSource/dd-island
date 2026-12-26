@@ -4,7 +4,11 @@ La cápsula funciona independientemente de Isla.exe. Abre los ajustes con clic d
 
 ## Edición híbrida con la interfaz original
 
-Para reproducir la apariencia de Isla 2.4, ejecuta `./build-wpf.ps1 -Verify` desde esta carpeta en Windows x64 con Rust, PowerShell y el entorno de compilación del proyecto original. La salida predeterminada está en `target/isla-wpf`. Mantén juntos `Isla-WPF.exe`, `isla_core.dll` y las dos licencias. Cierra la instancia anterior desde la bandeja antes de abrir el ejecutable. No se reemplaza `Isla.exe`.
+Para reproducir la apariencia de Isla 2.4, ejecuta `./build-wpf.ps1 -Verify` desde esta carpeta en Windows x64 con Rust, PowerShell y el entorno de compilación del proyecto original. La salida predeterminada está en `target/isla-wpf`. Mantén juntos `Isla.exe`, `compact.bin`, `Isla-WPF.exe`, `isla_core.dll` y las dos licencias. Cierra la instancia anterior desde la bandeja y abre el `Isla.exe` de esta carpeta.
+
+El arranque experimental de Rust usa una ventana Win32 por capas. Lee de `compact.bin` solo las formas y etiquetas que necesita para componer la hora, fecha o batería. La compilación genera estos recursos a 96 DPI con la vista original. `-Verify` compara la cápsula horizontal de prueba sin portada y permite un nivel de redondeo en bordes translúcidos.
+
+El clic o el paso del cursor abre el reproductor y el clic derecho abre ajustes. WPF toma el control hasta salir, también al volver a contraer la isla. Las notificaciones, atajos y demás integraciones de WPF se activan a partir de ese momento. Los modos fijado, lectura, ocultación inteligente, otros anclajes, monitor explícito, escalas y temas personalizados inician directamente en WPF. Para usar todas las integraciones desde el arranque abre `Isla-WPF.exe`.
 
 La interfaz híbrida precompila las dos vistas XAML con MSBuild. Dibuja por software de forma predeterminada y separa la sombra del contenido animado en fondos opacos. Usa `Isla-WPF.exe --wpf-auto` para permitir que WPF elija el modo de dibujo. Esta opción puede reducir el uso de CPU a cambio de más memoria. Cada proceso elige su propio modo de dibujo.
 

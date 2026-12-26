@@ -87,6 +87,37 @@ partial class Isla {
             File.Delete(file); Directory.Delete(folder);Directory.Delete(home);
         }
     }
+    // Store premultiplied layers, never a captured desktop or user data.
+    void CompactAtlas(string dir) {
+        var root=(FrameworkElement)window.Content;
+        var clock=Get<TextBlock>("clock");var power=Get<TextBlock>("power");
+        var mini=Get<Border>("mini");
+        using(var output=File.Create(Path.Combine(dir,"compact.bin"))) {
+            Action<int,int,int,int> layer=(x,y,w,h)=>{
+                root.Measure(new Size(660,293));root.Arrange(new Rect(0,0,660,293));root.UpdateLayout();
+                var frame=new RenderTargetBitmap(660,64,96,96,PixelFormats.Pbgra32);
+                frame.Render(root);
+                var pixels=new byte[w*h*4];frame.CopyPixels(new Int32Rect(x,y,w,h),pixels,w*4,0);
+                output.Write(pixels,0,pixels.Length);
+            };
+            placement=0;clock.Opacity=power.Opacity=mini.Opacity=0;
+            for(int shape=0;shape<2;shape++)for(int mode=0;mode<3;mode++){
+                Track(mode!=0);Shape(shape);FixtureSize(false);
+                mini.Visibility=mode==2?Visibility.Visible:Visibility.Collapsed;
+                layer(198,0,264,54);
+            }
+            mini.Visibility=Visibility.Collapsed;clock.Opacity=power.Opacity=1;
+            for(int i=0;i<1440;i++){
+                clock.Text=String.Format("{0:00}:{1:00}",i/60,i%60);
+                layer(247,18,40,24);
+            }
+            for(int i=0;i<372+202;i++){
+                power.Text=i<372?String.Format("{0:00}/{1:00}",1+i%31,1+i/31):
+                    (i>=473?"⚡ ":"")+((i-372)%101/100.0).ToString("P0");
+                layer(368,18,64,24);
+            }
+        }
+    }
     int VisualCheck(string dir) {
         try {
             if(dir=="--scan") return MeasureScan();
@@ -122,6 +153,7 @@ partial class Isla {
             titleItem=new MenuItem();notificationStatus=new MenuItem{Header="Sin conexión"};
             alertOption=new MenuItem();profiles=Defaults();
             CreatePanel();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--atlas")>=0){CompactAtlas(dir);return 0;}
             string[] names={"general","appearance","focus","alerts","history","productivity","profiles","agents"};
             for(section=0;section<pages.Length;section++){
                 RenderSection();UI<Border>("navMarker").RenderTransform=new TranslateTransform(0,section*44);

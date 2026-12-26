@@ -229,7 +229,22 @@ partial class Isla {
             };
             tick.Start();visibilityTimer.Start();
             SystemParameters.StaticPropertyChanged+=delegate {window.Dispatcher.BeginInvoke(new Action(Position));};
-            Show(); window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
+#if RUST_CORE
+            string readyName=Environment.GetEnvironmentVariable("DD_ISLAND_READY");
+            if(readyName!=null && readyName.StartsWith(@"Local\DDIsland.Ready.",StringComparison.Ordinal)) {
+                Environment.SetEnvironmentVariable("DD_ISLAND_READY",null);
+                window.ContentRendered+=delegate {
+                    System.Threading.EventWaitHandle ready;
+                    if(System.Threading.EventWaitHandle.TryOpenExisting(readyName,out ready))
+                        using(ready) ready.Set();
+                };
+            }
+#endif
+            Show();
+#if RUST_CORE
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--expand")>=0) Expand(true);
+#endif
+            window.Dispatcher.BeginInvoke(new Action(RefreshMedia));
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--panel")>=0) window.Dispatcher.BeginInvoke(new Action(delegate {OpenPanel(0);}));
             var listener=System.Threading.ThreadPool.RegisterWaitForSingleObject(stop,delegate(object state,bool timedOut) {
                 window.Dispatcher.BeginInvoke(new Action(window.Close));
