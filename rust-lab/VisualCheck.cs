@@ -29,6 +29,35 @@ partial class Isla {
         panel.Visibility=open?Visibility.Visible:Visibility.Collapsed;panel.Opacity=open?1:0;
         Get<TextBlock>("clock").Text="10:28";Get<TextBlock>("power").Text="18/12";
     }
+    string CheckLocalAgents(string home) {
+        string projects=Directory.CreateDirectory(Path.Combine(home,"projects")).FullName;
+        string claude=Path.Combine(projects,"test.jsonl");
+        string gemini=Path.Combine(home,"session-fixture.json");
+        string now=DateTime.UtcNow.ToString("o");
+        string stamp="\"timestamp\":\""+now+"\"";
+        string a="{"+stamp+",\"type\":\"assistant\",\"message\":{\"id\":\"same\",\"usage\":{\"input_tokens\":8,\"output_tokens\":4,\"cache_read_input_tokens\":7,\"cache_creation_input_tokens\":2}}}";
+        string g="{"+stamp+",\"type\":\"gemini\",\"tokens\":{\"total\":43}}";
+        try {
+            using(var w=new StreamWriter(claude)){
+                w.WriteLine(a);w.WriteLine(a);
+                for(int i=0;i<900;i++)w.WriteLine("{\"type\":\"user\",\"content\":\""+new string('a',2048)+"\"}");
+            }
+            File.WriteAllText(gemini,"{\"messages\":["+g+","+g+"]}");
+            var domain=AppDomain.CurrentDomain;
+            long before=domain.MonitoringTotalAllocatedMemorySize;
+            var timer=System.Diagnostics.Stopwatch.StartNew();
+            for(int i=0;i<5;i++){
+                var c=ReadLocal(1,home,true);var m=ReadLocal(2,home,true);
+                if(c.partial||m.partial||c.days[DateKey(1,DateTime.Today)]!=21||m.days[DateKey(2,DateTime.Today)]!=86)
+                    throw new Exception("Invalid local totals");
+            }
+            timer.Stop();
+            long bytes=domain.MonitoringTotalAllocatedMemorySize-before;
+            File.AppendAllText(claude,"{\"usage\":\n");
+            if(!ReadLocal(1,home,true).partial)throw new Exception("Partial JSONL file");
+            return "Claude + Gemini: "+bytes+" bytes / "+timer.ElapsedMilliseconds+" ms";
+        }finally{File.Delete(claude);File.Delete(gemini);Directory.Delete(projects);}
+    }
     int MeasureScan() {
         // An isolated, generated fixture. Never fall back to the user's home.
         string home=Path.Combine(Environment.CurrentDirectory,"scan-"+Guid.NewGuid().ToString("N"));
@@ -52,7 +81,7 @@ partial class Isla {
             for(int i=0;i<20;i++)if(LocalUsage(true)==null)throw new Exception("Escaneo");
             clock.Stop();
             long bytes=domain.MonitoringTotalAllocatedMemorySize-before;
-            File.WriteAllText("scan.txt",bytes+" bytes / "+clock.ElapsedMilliseconds+" ms");
+            File.WriteAllText("scan.txt",bytes+" bytes / "+clock.ElapsedMilliseconds+" ms · "+CheckLocalAgents(home));
             return 0;
         } finally {
             File.Delete(file); Directory.Delete(folder);Directory.Delete(home);
@@ -121,6 +150,13 @@ partial class Isla {
                 bgra[k]=(byte)color;bgra[k+1]=(byte)(color>>8);bgra[k+2]=(byte)(color>>16);bgra[k+3]=255;
             }
             var art=BitmapSource.Create(74,74,96,96,PixelFormats.Bgra32,null,bgra,296);
+            using(var pngStream=new MemoryStream()){
+                var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(art));encoder.Save(pngStream);
+                var decoded=DecodeIcon(pngStream.ToArray());
+                if(decoded.PixelWidth!=64)throw new Exception("Icon size");
+                ((ImageBrush)window.FindName("cover")).ImageSource=decoded;SetMini(decoded);Palette(decoded);
+                Widget(5);Capture(window,Path.Combine(dir,"decoded"));
+            }
             ((ImageBrush)window.FindName("cover")).ImageSource=art;SetMini(art);Palette(art);
             Widget(5);Get<Border>("widgetMarker").RenderTransform=new TranslateTransform(155,0);
             Capture(window,Path.Combine(dir,"album"));

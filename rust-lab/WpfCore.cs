@@ -7,6 +7,10 @@ static class NativeCore {
     internal delegate int AcceptRow(System.IntPtr text,int length);
     [DllImport(Library,CallingConvention=CallingConvention.Cdecl)]
     internal static extern int isla_usage_tail(Microsoft.Win32.SafeHandles.SafeFileHandle stream,AcceptRow accept);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    internal delegate int AcceptUsage(System.IntPtr time,int timeLength,System.IntPtr id,int idLength,long count);
+    [DllImport(Library,CallingConvention=CallingConvention.Cdecl)]
+    internal static extern int isla_agent_usage(Microsoft.Win32.SafeHandles.SafeFileHandle stream,int agent,int document,long length,AcceptUsage accept);
     const string Library="isla_core.dll";
     [DllImport(Library,CallingConvention=CallingConvention.Cdecl)]
     internal static extern float isla_audio(uint command,float value);
@@ -18,6 +22,27 @@ static class NativeCore {
     internal static extern int isla_palette([In] byte[] pixels,int length);
 }
 
+
+// BitmapImage retains its StreamSource even with OnLoad. Detach the backing
+// array once decoding finishes so icon caches only retain the decoded pixels.
+sealed class ImageInput : System.IO.Stream {
+    System.IO.Stream input;
+    public ImageInput(byte[] bytes){input=new System.IO.MemoryStream(bytes,false);}
+    public override bool CanRead {get{return input.CanRead;}}
+    public override bool CanSeek {get{return input.CanSeek;}}
+    public override bool CanWrite {get{return false;}}
+    public override long Length {get{return input.Length;}}
+    public override long Position {get{return input.Position;} set{input.Position=value;}}
+    public override int Read(byte[] buffer,int offset,int count){return input.Read(buffer,offset,count);}
+    public override long Seek(long offset,System.IO.SeekOrigin origin){return input.Seek(offset,origin);}
+    public override void Flush(){}
+    public override void SetLength(long length){throw new System.NotSupportedException();}
+    public override void Write(byte[] buffer,int offset,int count){throw new System.NotSupportedException();}
+    protected override void Dispose(bool disposing){
+        if(disposing){input.Dispose();input=System.IO.Stream.Null;}
+        base.Dispose(disposing);
+    }
+}
 
 partial class Isla {
     System.Windows.Controls.Grid shadowLayer;

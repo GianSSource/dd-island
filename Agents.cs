@@ -109,7 +109,18 @@ partial class Isla {
         var dir=new DirectoryInfo(i==1?Path.Combine(root,"projects"):root);
         if(!dir.Exists) return data;
         var seen=new HashSet<string>();
+#if RUST_CORE
+        NativeCore.AcceptUsage add=delegate(IntPtr time,int timeLength,IntPtr id,int idLength,long count){
+            try {
+                string stamp=System.Runtime.InteropServices.Marshal.PtrToStringUni(time,timeLength);
+                string keyId=idLength==0?"":System.Runtime.InteropServices.Marshal.PtrToStringUni(id,idLength);
+                RecordSample(i,stamp,keyId,count,data,seen);
+                return 1;
+            }catch(Exception){return 0;}
+        };
+#else
         var json=new JavaScriptSerializer{MaxJsonLength=2097152};
+#endif
         var files=dir.EnumerateFiles(i==1?"*.jsonl":"session-*.json*",SearchOption.AllDirectories)
             .Where(x=>x.LastWriteTime>=DateTime.Today.AddDays(-6)).OrderByDescending(x=>x.LastWriteTimeUtc).Take(41).ToList();
         string key=ScanKey(files);
@@ -120,6 +131,14 @@ partial class Isla {
         foreach(var file in files.Take(40)) {
             try {
                 using(var stream=new FileStream(file.FullName,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+#if RUST_CORE
+                {
+                    long bytes=stream.Length;
+                    if(bytes>budget){data.partial=true;continue;}
+                    budget-=bytes;
+                    if(NativeCore.isla_agent_usage(stream.SafeFileHandle,i,file.Extension==".json"?1:0,bytes,add)==0)data.partial=true;
+                }
+#else
                 using(var reader=new StreamReader(stream)) {
                     if(stream.Length>budget){data.partial=true;continue;}
                     budget-=stream.Length;
@@ -137,6 +156,7 @@ partial class Isla {
                         }
                     }
                 }
+#endif
             } catch(Exception) {data.partial=true;}
         }
         if(!data.partial) {cachedSamples[i]=data;scanKeys[i]=key;}
@@ -144,9 +164,11 @@ partial class Isla {
     }
     void CountRow(int i,Map row,SampleSet data,HashSet<string> seen) {
         long count=AgentTokens(i,row);
+        RecordSample(i,Field(row,"timestamp"),Field(i==1?Sub(row,"message"):row,"id"),count,data,seen);
+    }
+    void RecordSample(int i,string stamp,string id,long count,SampleSet data,HashSet<string> seen) {
         DateTime time;
-        if(count==0 || !DateTime.TryParse(Field(row,"timestamp"),CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out time)) return;
-        string id=Field(i==1?Sub(row,"message"):row,"id");
+        if(count==0 || !DateTime.TryParse(stamp,CultureInfo.InvariantCulture,DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out time)) return;
         if(id!="" && !seen.Add(id)) return;
         DateTime day=time.ToLocalTime().Date;
         if(day<DateTime.Today.AddDays(-6) || day>DateTime.Today) return;

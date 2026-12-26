@@ -144,7 +144,11 @@ partial class Isla {
                     if(raw.Size>8000000) return;
                     var bytes=new byte[await Read(reader.LoadAsync((uint)raw.Size))];
                     reader.ReadBytes(bytes);
-                    var stream=new MemoryStream(bytes);
+#if RUST_CORE
+                    using(var stream=new ImageInput(bytes)) {
+#else
+                    using(var stream=new MemoryStream(bytes)) {
+#endif
                     var bitmap=new BitmapImage();
                     bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad;
                     bitmap.DecodePixelWidth=140; bitmap.StreamSource=stream; bitmap.EndInit();
@@ -153,6 +157,7 @@ partial class Isla {
                         SetMini(bitmap);
                         Palette(bitmap);
                         RevealArt();
+                    }
                     }
                 }
             }

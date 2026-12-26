@@ -1,6 +1,7 @@
 //! In-process native services for the original WPF views. No extra tray process.
 #[allow(dead_code)]
 mod gpu;
+mod local_usage;
 #[allow(dead_code)]
 mod sound;
 mod tail;

@@ -39,7 +39,11 @@ partial class Isla {
                 var bytes=new byte[await Read(reader.LoadAsync((uint)raw.Size))];
                 reader.ReadBytes(bytes);
                 var bitmap=new System.Windows.Media.Imaging.BitmapImage();
+#if RUST_CORE
+                using(var stream=new ImageInput(bytes)) {
+#else
                 using(var stream=new System.IO.MemoryStream(bytes)) {
+#endif
                     bitmap.BeginInit();
                     bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
                     bitmap.DecodePixelWidth=64;

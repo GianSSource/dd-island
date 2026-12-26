@@ -18,7 +18,11 @@ partial class Isla {
     }
     static BitmapSource DecodeIcon(byte[] bytes) {
         if(bytes.Length>4194304) return null;
+#if RUST_CORE
+        using(var stream=new ImageInput(bytes)) {
+#else
         using(var stream=new MemoryStream(bytes)) {
+#endif
             var image=new BitmapImage();
             image.BeginInit(); image.CacheOption=BitmapCacheOption.OnLoad;
             image.DecodePixelWidth=64; image.StreamSource=stream; image.EndInit();
